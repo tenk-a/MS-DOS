@@ -412,6 +412,37 @@ LAST_TRACK	     DB  79	   ;LAST CYLINDER OF THE DASD (39 OR 79)
 END_OF_TRACK	     DB  15	   ;END OF TRACK, 8,9 OR 15 CURRENTLY.
 bSECTOR_SIZE	     DW  512	   ;BYTES/SECTOR in bytes
 NO_OF_SIDES	     DB  ?	   ;0=SINGLE SIDED, 1=DOUBLE SIDED
+TOT_SECT	     DW  0
+MED_SPT 	     DB  0
+MED_HEADS	     DB  0
+RAW_KIND	     DB  0FFH	   ;FM-11 SHIM MEDIUM KIND (0,3,4,5): WHOLE PHYSICAL TRACKS, 0FFH: DOS
+RAW_DRV 	     DB  0
+;		PER KIND: SECTORS/TRACK, THEN TRACK 0, TRACK 1, OTHERS: 512-BYTE PIECES, SECTOR SIZE
+RAW_TAB 	     DB  26, 7
+		     DW  128
+		     DB  13
+		     DW  256
+		     DB  13
+		     DW  256
+		     DB  20 DUP (0)
+		     DB  8, 16
+		     DW  1024
+		     DB  16
+		     DW  1024
+		     DB  16
+		     DW  1024
+		     DB  15, 7
+		     DW  128
+		     DB  15
+		     DW  512
+		     DB  15
+		     DW  512
+		     DB  8, 7
+		     DW  128
+		     DB  16
+		     DW  1024
+		     DB  16
+		     DW  1024
 
 FORMAT_FLAG	     DB  0	   ;(ON/OFF) FORMAT BEFORE WRITE IF TURNED ON
 TRACK_TO_READ	     DB  0	   ;NEXT TRACK TO READ
@@ -968,11 +999,15 @@ $$DO60:
        MOV   AX, BUFFER_PTR	   ;
        MOV   Taddress_seg, AX	   ;BUFFER ADDRESS
        MOV   Taddress_off, 0	   ;
+       CALL  SET_NSECT
+       JNZ   RO_DO
+       JMP   $$SR60
+RO_DO:
        XOR   BX, BX		   ;
        MOV   BL, SOURCE_DRIVE	   ;
        MOV   CL, READ_FUNC	   ;=61h
        MOV   DX, OFFSET IOCTL_R_W  ;
-       CALL  GENERIC_IOCTL	   ;
+       CALL  TRACK_IO
 
        CMP   IO_ERROR, NO_ERROR    ;OK?
 ;  $EXITIF E			   ;AC013;IF NO ERROR SO FAR, GOOD
@@ -1011,6 +1046,213 @@ $$IF66:
 $$SR60:
    RET				   ;
 READ_OP ENDP			   ;
+
+SET_NSECT PROC NEAR
+   PUSH  DX
+   PUSH  CX
+   XOR	 CX, CX
+   MOV	 CL, END_OF_TRACK
+   CMP	 TOT_SECT, 0
+   JE	 SN_SET
+   XOR	 AX, AX
+   MOV	 AL, MED_HEADS
+   MUL	 Cylinder
+   ADD	 AX, Head
+   XOR	 DX, DX
+   MOV	 DL, MED_SPT
+   MUL	 DX
+   MOV	 DX, TOT_SECT
+   SUB	 DX, AX
+   JA	 SN_SOME
+   XOR	 CX, CX
+   JMP	 SHORT SN_SET
+SN_SOME:
+   CMP	 DX, CX
+   JAE	 SN_SET
+   MOV	 CX, DX
+SN_SET:
+   MOV	 numberOfSectors, CX
+   OR	 CX, CX
+   POP	 CX
+   POP	 DX
+   RET
+SET_NSECT ENDP
+
+CALC_CYL PROC NEAR
+   MOV	 AX, WORD PTR [SI].CTOTSECT
+   CMP	 SI, OFFSET MS_deviceBPB
+   JNE	 CC_DIV
+   MOV	 TOT_SECT, AX
+   MOV	 DX, WORD PTR [SI].CSECT_TRACK
+   MOV	 MED_SPT, DL
+   MOV	 DX, WORD PTR [SI].CHEAD
+   MOV	 MED_HEADS, DL
+CC_DIV:
+   XOR	 DX, DX
+   DIV	 WORD PTR [SI].CSECT_TRACK
+   ADD	 DX, -1
+   ADC	 AX, 0
+   XOR	 DX, DX
+   DIV	 WORD PTR [SI].CHEAD
+   ADD	 DX, -1
+   ADC	 AX, 0
+   RET
+CALC_CYL ENDP
+
+RAW_QUERY PROC NEAR
+   PUSH  BX
+   PUSH  CX
+   PUSH  DX
+   PUSH  ES
+   MOV	 AL, 0FFH
+   CMP	 BL, 2
+   JA	 RQ_X
+   CMP	 USER_OPTION, 1
+   JE	 RQ_X
+   MOV	 DL, BL
+   DEC	 DL
+   MOV	 DH, 80H
+   XOR	 CX, CX
+   PUSH  DS
+   POP	 ES
+   MOV	 BX, OFFSET RAW_TAB
+   MOV	 AX, 0201H
+   INT	 13H
+   MOV	 AL, 0FFH
+   CMP	 DH, 5
+   JA	 RQ_X
+   CMP	 DH, 1
+   JE	 RQ_X
+   CMP	 DH, 2
+   JE	 RQ_X
+   MOV	 AL, DH
+RQ_X:
+   POP	 ES
+   POP	 DX
+   POP	 CX
+   POP	 BX
+   RET
+RAW_QUERY ENDP
+
+RAW_SECT PROC NEAR
+   CMP	 RAW_KIND, 0FFH
+   JE	 RS_X
+   PUSH  BX
+   MOV	 AL, RAW_KIND
+   MOV	 AH, 10
+   MUL	 AH
+   MOV	 BX, AX
+   MOV	 AL, RAW_TAB[BX]
+   POP	 BX
+RS_X:
+   RET
+RAW_SECT ENDP
+
+TRACK_IO PROC NEAR
+   CMP	 RAW_KIND, 0FFH
+   JNE	 TI_RAW
+   JMP	 GENERIC_IOCTL
+TI_RAW:
+   PUSH  AX
+   PUSH  BX
+   PUSH  CX
+   PUSH  DX
+   PUSH  SI
+   PUSH  DI
+   PUSH  ES
+   MOV	 IO_ERROR, NO_ERROR
+   MOV	 RAW_DRV, BL
+   MOV	 DL, BL
+   DEC	 DL
+   MOV	 DH, 2
+   CMP	 CL, READ_FUNC
+   JE	 TI_OP
+   MOV	 DH, 3
+TI_OP:
+   MOV	 AL, BYTE PTR Cylinder
+   SHL	 AL, 1
+   ADD	 AL, BYTE PTR Head
+   CMP	 AL, 2
+   JB	 TI_T
+   MOV	 AL, 2
+TI_T:
+   MOV	 AH, 3
+   MUL	 AH
+   MOV	 SI, AX
+   MOV	 AL, RAW_KIND
+   MOV	 AH, 10
+   MUL	 AH
+   ADD	 SI, AX
+   MOV	 AL, RAW_TAB[SI+1]
+   MOV	 SI, WORD PTR RAW_TAB[SI+2]
+   MOV	 AH, DH
+   MOV	 CH, BYTE PTR Cylinder
+   MOV	 CL, 1
+   MOV	 DH, BYTE PTR Head
+   OR	 DH, 80H
+   LES	 BX, DWORD PTR TAddress_off
+   PUSH  AX
+   INT	 13H
+   POP	 CX
+   JC	 TI_ERR
+   CMP	 CH, 2
+   JNE	 TI_X
+   MOV	 AL, 16
+   SUB	 AL, CL
+   JZ	 TI_X
+   XOR	 AH, AH
+   XCHG  AH, AL
+   XOR	 CH, CH
+   MOV	 DI, CX
+   MOV	 CL, 9
+   SHL	 DI, CL
+   ADD	 DI, BX
+   MOV	 CX, AX
+   XOR	 AX, AX
+   CLD
+   REP	 STOSW
+   JMP	 SHORT TI_X
+TI_ERR:
+   MOV	 BL, RAW_DRV
+   CMP	 AH, 3
+   JE	 TI_WP
+   CMP	 AH, 80H
+   JE	 TI_NR
+   MOV	 IO_ERROR, HARD_ERROR
+   JMP	 SHORT TI_X
+TI_WP:
+   CALL  TI_W2
+   JMP	 SHORT TI_X
+TI_NR:
+   CALL  TI_W1
+TI_X:
+   POP	 ES
+   POP	 DI
+   POP	 SI
+   POP	 DX
+   POP	 CX
+   POP	 BX
+   POP	 AX
+   RET
+TI_W1:
+   PUSHF
+   PUSH  AX
+   PUSH  BX
+   PUSH  CX
+   PUSH  DX
+   PUSH  SI
+   PUSH  DI
+   JMP	 WARN_USER_1
+TI_W2:
+   PUSHF
+   PUSH  AX
+   PUSH  BX
+   PUSH  CX
+   PUSH  DX
+   PUSH  SI
+   PUSH  DI
+   JMP	 WARN_USER_2
+TRACK_IO ENDP
 ;  =  =  =  =  =  =  =	=  =  =  =  =
    HEADER <MAYBE_ADJUST_SERIAL - MAKE NEW SERIAL IN BOOT> ;AN013;
 MAYBE_ADJUST_SERIAL PROC NEAR	   ;AN013;
@@ -1104,11 +1346,15 @@ $$DO73:
        MOV   AX, BUFFER_PTR	   ;
        MOV   Taddress_seg, AX	   ;BUFFER ADDRESS
        MOV   Taddress_off, 0	   ;
+       CALL  SET_NSECT
+       JNZ   WO_DO
+       JMP   WO_EXIT
+WO_DO:
        XOR   BX, BX		   ;
        MOV   BL, TARGET_DRIVE	   ;
        MOV   CL, WRITE_FUNC	   ;= 41h
        MOV   DX, OFFSET IOCTL_R_W  ;
-       CALL  GENERIC_IOCTL	   ;
+       CALL  TRACK_IO
 
        CMP   IO_ERROR, NO_ERROR    ;OK?
 ;  $LEAVE E			   ;YES, SUCCESS. EXIT THIS ROUTINE
@@ -1328,6 +1574,7 @@ CHECK_SOURCE PROC NEAR		   ;CHECK SOURCE DISKETTE TYPE		     *
 ; ** from those values will result in unpreditable copy process.
 ;*****************************************************************************
 
+   MOV	 RAW_KIND, 0FFH
 ;  $DO				   ;
 $$DO81:
        XOR   BX, BX		   ;
@@ -1350,10 +1597,10 @@ $$DO81:
    cmp	 ms_deviceBPB.chead,0	   ;cannot trust the info from dos
    je	 cs_old 		   ;sanity check for divide by 0
 
-   MOV	 AX, MS_deviceBPB.CTOTSECT ;
-   CWD				   ;CONVERT IT TO A DOUBLE WORD
-   DIV	 MS_deviceBPB.CSECT_TRACK  ;
-   DIV	 MS_deviceBPB.CHEAD	   ;(TOTAL SECTORS / # OF TRACKS) / # OF HEADS
+   PUSH  SI
+   MOV	 SI, OFFSET MS_deviceBPB
+   CALL  CALC_CYL
+   POP	 SI
    CMP	 AL, T_DRV_TRACKS	   ;SOURCE MEDIA # OF TRACK > TARGET
 				   ; DEVICE # OF TRACKS?
    JA	 CS_FATAL		   ;THEN, NOT COMPATIBLE.
@@ -1397,6 +1644,7 @@ CS_BAD: 			   ;
 
 ;  =  =  =  =  =  =  =	=  =  =  =
 CS_OLD: 			   ;
+   MOV	 TOT_SECT, 0
    MOV	 READ_S_BPB_FAILURE, 1	   ;SET FLAG
    MOV	 bSECTOR_SIZE, 512	   ;OLD SECTOR SIZE MUST BE 512 BYTES
    XOR	 BX, BX 		   ;
@@ -1487,6 +1735,17 @@ $$IF83:
    CALL  SET_DRV_PARM_DEF	   ;NOW, SET SOURCE DRIVE PARM
 				   ; FOR READ OPERATION.
 
+   MOV	 BL, SOURCE_DRIVE
+   CALL  RAW_QUERY
+   MOV	 RAW_KIND, AL
+   CMP	 AL, 0FFH
+   JE	 CS_DOS
+   MOV	 LAST_TRACK, 76
+   MOV	 END_OF_TRACK, 16
+   MOV	 bSECTOR_SIZE, 512
+   MOV	 NO_OF_SIDES, 1
+   MOV	 TOT_SECT, 0
+CS_DOS:
    XOR	 AX, AX 		   ;
    MOV	 AL, END_OF_TRACK	   ;
    MOV	 numberOfSectors, AX	   ;SET NUMBEROFSECTORS IN IOCTL_R_W TABLE
@@ -1502,6 +1761,7 @@ $$IF83:
 .XLIST				   ;
 ;  MOV	 BYTE PTR MSG_COPYING_PTR+4, AL ;HOW MANY SECTORS?
 .LIST				   ;
+   CALL  RAW_SECT
    MOV	 BYTE PTR MSG_SECTRK,AL    ;AC000;HOW MANY SECTORS?
 
    MOV	 AL, NO_OF_SIDES	   ;TELL USER HOW MANY SIDE TO COPY
@@ -1757,6 +2017,16 @@ $$DO103:
 ;  $ENDDO NE			   ;
    JE $$DO103
 
+   CMP	 RAW_KIND, 0FFH
+   JE	 CT_DOS
+   MOV	 BL, TARGET_DRIVE
+   CALL  RAW_QUERY
+   CMP	 AL, RAW_KIND
+   JNE	 CT_RAW_BAD
+   JMP	 CT_EXIT
+CT_RAW_BAD:
+   JMP	 CT_FATAL
+CT_DOS:
    CMP	 IO_ERROR, HARD_ERROR	   ;CANNOT GET MEDIA BPB?
    JE	 CT_OLD 		   ;ASSUME OLD FORMATTED DISKETTE, FIRST.
 
@@ -1766,10 +2036,10 @@ $$DO103:
    cmp	 mt_deviceBPB.chead,0	   ;cannot belive the info from dos
    je	 ct_old 		   ;sanity check for divide by 0.
 
-   MOV	 AX, MT_deviceBPB.CTOTSECT ;
-   CWD				   ;CONVERT IT TO A DOUBLE WORD
-   DIV	 MT_deviceBPB.CSECT_TRACK  ;
-   DIV	 MT_deviceBPB.CHEAD	   ;(TOTAL SECTORS / # OF TRACKS) / # OF HEADS
+   PUSH  SI
+   MOV	 SI, OFFSET MT_deviceBPB
+   CALL  CALC_CYL
+   POP	 SI
    DEC	 AX			   ;DECREASE BY 1 FOR THIS PROGRAM.
    CMP	 LAST_TRACK, AL 	   ;COMPARE WITH THE LAST TRACK OF SOURCE
    JE	 CT_SECTOR_TRACK	   ;IF SAME, THEN CHECK SECTOR PER TRACK

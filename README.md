@@ -1,26 +1,60 @@
-<img width="150" height="150" align="left" style="float: left; margin: 0 10px 0 0;" alt="MS-DOS logo" src="https://github.com/Microsoft/MS-DOS/blob/main/.readmes/msdos-logo.png">   
+# MS-DOS for FM-11
 
-# MS-DOS v1.25, v2.0, v4.0 Source Code
+このフォークは MS-DOS v4.0 の富士通 FM-11 EX/BS への移植版です。  
+AI (Claude code, Codex) を用いて作業しています。
 
-This repo contains the original source-code and compiled binaries for MS-DOS v1.25 and MS-DOS v2.0, plus the source-code for MS-DOS v4.00 jointly developed by IBM and
-Microsoft.
+DISK 等 BIOS は可能な範囲で IBM-PC(XT) に似せています。
 
-The MS-DOS v1.25 and v2.0 files [were originally shared at the Computer History Museum on March 25th, 2014]( http://www.computerhistory.org/atchm/microsoft-ms-dos-early-source-code/) and are being (re)published in this repo to make them easier to find, reference-to in external writing and works, and to allow exploration and experimentation for those interested in early PC Operating Systems.  
+DOS/V APIでコンソール画面対応が可能で、
+また、768KB以上メモリをつんでいれば 0xB8000 の TEXT-VRAM を
+簡易なシミュレート対応できます。  
+あくまで FM-11のフォント＆テキスト属性で出来る範囲、ですが。
 
-# License
+運がよければ IBM-PC 用のソフトが動く可能性があり、 VZ Editor は動きました:)
 
-All files within this repo are released under the [MIT License]( https://en.wikipedia.org/wiki/MIT_License) as per the [LICENSE file](https://github.com/Microsoft/MS-DOS/blob/main/LICENSE) stored in the root of this repo.
+FM-11 はよくもわるくも8088側メモリマップに I/O が少ないため、
+PC/XT TEXT-VRAM シミュを行わなければ、
+900KB 前後のメモリが使える MS-DOS 機になります。
 
-# For historical reference
+エミュレータは nanno-net MIYAZAKI氏の FM11.exe で動作確認しています。
 
-The source files in this repo are for historical reference and will be kept static, so please **don’t send** Pull Requests suggesting any modifications to the source files, but feel free to fork this repo and experiment 😊.  
+## 実機
 
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).  For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
+実機に関しては、5インチ 2HD 版のみ確認。  
 
-# Trademarks
+FM-11 の 5インチ 2HD は、シリンダ 0 が単密 128バイト x 26 セクタ、
+が必須という特殊なモノであるため、[dskimg_w](https://github.com/tenk-a/fm-7-11-misc/tools/dskimg/README.md) というツールを作って、
+PC-98 の 5インチドライブで書き込んで作成しています。  
 
-This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft
-trademarks or logos is subject to and must follow
-[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general).
-Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship.
-Any use of third-party trademarks or logos are subject to those third-party's policies.
+```
+dskimg_w --format md11xtdv.d77 b:
+```
+
+他に FM-11 用と PCAT 用がありますが、PCATは実機なく全く未確認です。
+
+## drivewire
+
+drivewire という仕組みで、ホストコンピュータとシリアル(RS-232C)接続し、
+ホストのdiskイメージを外部ストレージとして使うことが出来ます。
+
+FM-11 は 19200 bps でフロッピーよりもおそいですが、
+30MB ほどの HDD 的 DISKイメージにアクセス可能です。  
+詳しくは [fm-7-11-misc/doc/drivewire.md](https://github.com/tenk-a/fm-7-11-misc/doc/drivewire.md) を参照のこと。
+
+-----------------------------------------------------------------------------------------
+<img width="150" height="150" align="left" style="float: left; margin: 0 10px 0 0;" alt="MS-DOS logo" src=".readmes/msdos-logo.png">   
+
+# MS-DOS v1.2 及び v2.0 のソースコード
+このリポジトリは、MS-DOS v1.25 及び MS-DOS v2.0 のオリジナルのソースコード及びコンパイルされたバイナリを含んでいます。
+
+これらは、[元々、コンピューター歴史博物館に2014年3月25日に公開されたもの]( http://www.computerhistory.org/atchm/microsoft-ms-dos-early-source-code/)と同じであり、見つけやすいよう、外部の書物や作品に参照されやすいよう、そして初期のOSに興味を持つ人々に調査や実験を許可するよう、こちらのリポジトリに（再）公開されました。
+
+# ライセンス
+このリポジトリのすべてのファイルは、このリポジトリの最上層にある[LICENSE file](https://github.com/Microsoft/MS-DOS/blob/master/LICENSE.md) にあるように [MIT (OSI) ライセンス]( https://en.wikipedia.org/wiki/MIT_License)のもとリリースされています。
+
+# コントリビュート!
+このリポジトリのソースコードは歴史的な参考文献であり、変更されるものではありませんので、ソースコードを変更するようなプルリクエストは**送らないで下さい**。しかし、このリポジトリをforkして実験することは構いません😊
+
+しかしながら、もしソースコードではないコンテンツ（例：このREADMEのような）の追加やファイルの変更を送信して下さるなら、PRを介して送信して頂ければ我々はレビューし、熟考します。
+
+このプロジェクトは [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/)に適合しています。詳しくは、[Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/)を見るか、追加の質問やコメントは[opencode@microsoft.com](mailto:opencode@microsoft.com)にお送り下さい。

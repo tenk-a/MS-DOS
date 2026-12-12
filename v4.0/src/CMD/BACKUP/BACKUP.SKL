@@ -18,7 +18,7 @@
 :use 13  COMMON27					;AN000; ;For  "No target drive specified
 :def 14  CR,LF,"Source and target drives are the same",CR,LF ;AN000;
 :def 15  CR,LF,"Error executing FORMAT",CR,LF           ;AN000;d178
-:def 16  CR,LF,"Cannot find FORMAT.COM",CR,LF           ;AN000;d178
+:def 16  CR,LF,"Cannot find FORMAT.EXE",CR,LF           ;FM11;
 :def 17  CR,LF,"Error opening logfile",CR,LF            ;AN000;
 :def 18  CR,LF,"Logging to file %1",CR,LF               ;AN000;
 :def 19  CR,LF,"Last backup diskette not inserted",CR,LF ;AN000;

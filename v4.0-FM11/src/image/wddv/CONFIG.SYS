@@ -1,0 +1,14 @@
+REM FM11=DOSV DOSV
+REM REM FM11=WIDE
+REM REM FM11=WIDE BS
+REM -- Enable one FM11= line: remove its first REM.
+REM -- DOSV: wide memory + DOS/V virtual VRAM.
+REM -- WIDE (or no XT in the line): wide memory, no text VRAM.
+REM -- BS: Shift-JIS by the sub ROM itself (FM-11BS / AD2 and later only).
+REM -- EX (the default): Shift-JIS drawn by the shim from the kanji ROM.
+DEVICE=FMNLS.SYS
+FILES=20
+REM -- $FF commands, PC-98 ESC sequences (REM the next line to drop it).
+DEVICE=FMANSI.SYS
+REM -- DriveWire disk E: on the RS-232C (REM the next line to drop it).
+DEVICE=FMDW.SYS

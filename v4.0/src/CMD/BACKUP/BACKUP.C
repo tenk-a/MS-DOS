@@ -698,7 +698,7 @@ void find_format()						      /*;AN000;d178*/
 	if (strlen(format_path)==3 && format_path[1]==':')            /*;AN000;p1900*/
 	 format_path[2] = NUL;					      /*;AN000;p1900*/
 
-	strcat(format_path,"\\FORMAT.COM");                           /*;AN000;d178*/
+	strcat(format_path,"\\FORMAT.EXE");                           /*;FM11; FORMAT.EXE */
 
 			/* Now look for it */
 	if (format_path[0] == tgt_drive_letter) 		      /*;AN010;*/
@@ -734,7 +734,7 @@ void find_format()						      /*;AN000;d178*/
 	   if (strlen(format_path)==3 && format_path[1]==':')         /*;AN000;p1900*/
 	    format_path[2] = NUL;				      /*;AN000;p1900*/
 
-	   strcat(format_path,"\\FORMAT.COM");                        /*;AN000;d178*/
+	   strcat(format_path,"\\FORMAT.EXE");                        /*;FM11; FORMAT.EXE */
 
 	   if (format_path[0] == tgt_drive_letter)		      /*;AN010;*/
 	    if (target_removable)				      /*;AN010;*/

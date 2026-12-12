@@ -1,0 +1,10 @@
+@ECHO OFF
+DWTIME
+IF ERRORLEVEL 1 GOTO NOHOST
+PATH A:\;C:\DOS;C:\CMDS;C:\VZ
+REM -- kana-kanji input with the full dictionary: KKFEP C:\CMDS\KKDIC.DIC
+GOTO END
+:NOHOST
+DATE
+TIME
+:END

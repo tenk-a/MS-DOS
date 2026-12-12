@@ -1,0 +1,16 @@
+# build products (see v4.0-FM11/cmds/build.ps1)
+src/**/*.CL?
+src/**/*.CTL
+src/**/*.MAP
+src/**/*.LST
+src/**/*.OBJ
+src/**/*.EXE
+src/**/*.COM
+src/**/*.SYS
+src/**/*.BIN
+src/**/*.IDX
+src/MAPPER/MAPPER.LIB
+src/CMD/FDISK/FDBOOT.INC
+src/CMD/FDISK/FDISKM.C
+__pycache__/
+*.pyc

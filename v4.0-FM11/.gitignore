@@ -1,0 +1,7 @@
+bin/
+build/
+diskimage/*
+!diskimage/README.md
+cmds/mkfm11dos
+cmds/mkfm11dos.exe
+cmds/fm11home.txt

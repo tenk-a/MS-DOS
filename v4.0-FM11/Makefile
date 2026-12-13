@@ -356,11 +356,11 @@ HOSTLICS := 'MS-DOS 4.0 (DOS\)' 'MIT License' ../LICENSE \
 HOSTROOT := src/image/dwbt/README.TXT bin/image/dwhdroot/LICENSE.TXT
 HOSTDOS  := bin/image/md11base/COMMAND.COM $(UTILFILES)
 HOSTCMDS := $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(DSKTOOLS) \
-            $(ROMTOOLS) $(FB)/bin/test/FMC.COM $(CONSALL) $(filter-out $(HOSTLIC),$(KKFILES) $(IZFILES)) $(KKFULL)
+            $(ROMTOOLS) $(FB)/bin/test/FMC.COM $(CONSALL) $(KKFILES) $(IZFILES) $(KKFULL)
 HOSTDOCS := FM11BIOS=$(FB)/README.md DSKIMG=../../../tools/dskimg/README.md \
             ROMSAVE=../../../machine/fm-11/romsave/README.md \
             $(if $(KKFILES),KKFEP=../../kkfep/README.md) $(if $(IZFILES),INFOZIP=../../infozip/README.md)
-HOSTVZ   := $(filter-out bin/vz/LICENSE,$(VZALL)) bin/image/dwhdroot/MEMO.TXT
+HOSTVZ   := $(VZALL) bin/image/dwhdroot/MEMO.TXT
 bin/image/dwhdroot/MEMO.TXT: src/image/msdos/MEMO.TXT
 	@mkdir -p bin/image/dwhdroot
 	iconv -f UTF-8 -t CP932 $< | sed 's/\r*$$/\r/' > $@
@@ -406,11 +406,11 @@ build/tools/patch_vsync: test/patch_vsync.c
 	@mkdir -p build/tools
 	cc -O2 -o $@ $<
 
-# disks: 2D is the base only (md10base md10bas2); disks2d: the other 2D disks
+# disks: 2D is md10base md10bas2 md10dwbt; disks2d: the other 2D disks
 # FM711MISC_EXPERIMENTAL=1: also the experimental disks md11x512 md11x256 (512 / 256 byte sectors)
 XDISKS := $(if $(filter 1,$(FM711MISC_EXPERIMENTAL)),md11x512 md11x256)
-MDDISKS := md11xtdv md11wddv $(XDISKS) md11dwbt md10base md10bas2 $(PRIVDISK)
-MD2DISKS := md10xtdv md10wddv md10dsk2 md10dsk3 md10dwbt $(if $(KKFULL),md10kdic)
+MDDISKS := md11xtdv md11wddv $(XDISKS) md11dwbt md10base md10bas2 md10dwbt $(PRIVDISK)
+MD2DISKS := md10xtdv md10wddv md10dsk2 md10dsk3 $(if $(KKFULL),md10kdic)
 disks:
 	$(MAKE) u
 	$(if $(XDISKS),$(MAKE) u256)

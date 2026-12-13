@@ -29,7 +29,7 @@ COMMAND.COM がほぼそのまま動く。
 | `md11wddv` (`md10wddv`) | ツール入り。広いメモリ + DOS/V で起動                             |
 | `md11dwbt` (`md10dwbt`) | ホストの DriveWire のディスクを C: にして使う起動ディスク         |
 
-2D は `md10base` だけ作ってある。
+2D は `md10base` と `md10dwbt` だけ作ってある。
 ほかの 2D は `cmds\mkdisks.ps1 -Set disks2d` で作る (`doc/build.md`)。
 
 ## 入れ方

@@ -39,7 +39,7 @@ fm-7-11-misc の `doc/build.md`。
 cmds\build.ps1          DOS 本体 (PowerShell。DOSBox-X の上で作る)
 cmds\build-kj.ps1       bin/msdos-kanji/  日本語対応の MSDOS.SYS と COMMAND.COM
 cmds\build-hi.ps1       bin/msdos-high/   DOS を RAM の上端へ移せる IO.SYS
-cmds\mkdisks.ps1        ディスクイメージ (diskimage/)。2D は md10base の組だけ
+cmds\mkdisks.ps1        ディスクイメージ (diskimage/)。2D は md10base の組と md10dwbt だけ
 cmds\mkdisks.ps1 -Set disks2d   ほかの 2D のディスクイメージ
 cmds\mkdisks.ps1 -Set base      diskimage/md11base.d77 だけ
 ```

@@ -3,7 +3,7 @@
 FM-11 (8088) 用 MS-DOS 4.0 のディスクイメージ。
 名前と組みは fm-7-11-misc の `doc/diskimage.md` に従う
 (`md` + 機種 `11` = 2HD / `10` = 2D + 内容)。形式は d77。
-`cmds\mkdisks.ps1` が作る。2D は `md10base` `md10bas2` だけ作り、
+`cmds\mkdisks.ps1` が作る。2D は `md10base` `md10bas2` `md10dwbt` だけ作り、
 ほかの 2D は `cmds\mkdisks.ps1 -Set disks2d` で作る。
 詰める前のファイルは `bin/image/<名前>/` にある。
 
@@ -77,12 +77,12 @@ C: にする)、`AUTOEXEC.BAT` (ホストが答えれば PATH A:\;C:\DOS;C:\CMDS
 **md11dwhd.img**: 次のフォルダに分けて入れる。
 ホストは `drivewire-svr -s COMn -b 9600 -0 md11dwhd.img`。
 
-| 場所    | 中身                                                                                                                                                                                                             |
-|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ルート  | dwbt の `README.TXT`、`LICENSE.TXT` (入っているソフトとライセンス)                                                                                                                                               |
-| `DOS\`  | COMMAND.COM と MS-DOS のコマンド全部                                                                                                                                                                             |
-| `CMDS\` | 足したコマンド: FM11MODE FMNLS FMDW.SYS DWTIME、FORMAT SYS、DSKIMG 一式、ZIP UNZIP (Info-ZIP)、SAVESUB SAVEBIOS RS232T FMC、cons の見本 (`P_*.EXE` `V_*.EXE`)、KKFEP と全部入りの辞書 `KKDIC.DIC`、説明 (`*.MD`) |
-| `VZ\`   | VZ Editor (`LICENSE` は `LICENSE.TXT` に入れる)、`MEMO.TXT`                                                                                                                                                      |
+| 場所    | 中身                                                                                                                                                                                                                                                                               |
+|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ルート  | dwbt の `README.TXT`、`LICENSE.TXT` (入っているソフトとライセンス)                                                                                                                                                                                                                 |
+| `DOS\`  | COMMAND.COM と MS-DOS のコマンド全部                                                                                                                                                                                                                                               |
+| `CMDS\` | 足したコマンド: FM11MODE FMNLS FMDW.SYS DWTIME、FORMAT SYS、DSKIMG 一式、ZIP UNZIP (Info-ZIP)、SAVESUB SAVEBIOS RS232T FMC、cons の見本 (`P_*.EXE` `V_*.EXE`)、KKFEP と全部入りの辞書 `KKDIC.DIC`、そのライセンス文 (`ZIP.LIC` `UNZIP.LIC` `KKFEP.TXT` `KKDIC.TXT`)、説明 (`*.MD`) |
+| `VZ\`   | VZ Editor (その `LICENSE` も)、`MEMO.TXT`                                                                                                                                                                                                                                          |
 
 `CMDS\` の説明は `FM11BIOS.MD` `DSKIMG.MD` `ROMSAVE.MD` `KKFEP.MD` `INFOZIP.MD`
 (fm-7-11-misc の各 `README.md` を Shift-JIS にしたもの)。

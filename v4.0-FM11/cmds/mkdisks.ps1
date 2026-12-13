@@ -5,7 +5,7 @@ param(
     [switch]$Experimental
 )
 # The disk images of the MS-DOS 4.0 FM-11 port on Windows (what "make disks" / "make disks2d" of the Makefile do in WSL):
-#   mkdisks.ps1            diskimage\md*.d77, md11xtdv.img, md11dwhd.img   (2D: md10base md10bas2 only)
+#   mkdisks.ps1            diskimage\md*.d77, md11xtdv.img, md11dwhd.img   (2D: md10base md10bas2 md10dwbt only)
 #   mkdisks.ps1 -Set disks2d   the other 2D disks      -Set all   both      -Set base   md11base only
 #   -Experimental (or FM711MISC_EXPERIMENTAL=1)   also the experimental disks md11x512 md11x256 (512 / 256 byte sectors)
 # Before: cmds\build.ps1 (and build-kj.ps1, build-hi.ps1), 86\VZ-Misc, tools\dskimg (FM11), machine\fm-11\romsave (dos);
@@ -230,6 +230,8 @@ if ($Set -ne 'disks2d') {
          @("$common\FMDW.SYS", "$common\DWTIME.COM", 'src\image\dwbt\CONFIG.SYS', 'src\image\dwbt\AUTOEXEC.BAT',
            'src\image\dwbt\README.TXT')) bin\image\md11dwbt
     Disk md11dwbt unified @('--sector1024')
+    CopyTree bin\image\md11dwbt bin\image\md10dwbt
+    Disk2d md10dwbt
 
     # md10base + md10bas2: the base on 2D, the boot disk with the commands below, the rest on the second disk
     CopyTree bin\image\md11base bin\image\md10bas2
@@ -276,14 +278,13 @@ if ($Set -ne 'disks2d') {
     }
     ClearDir bin\image\dwhdroot
     License 'bin\image\dwhdroot\LICENSE.TXT' $lic
-    $added = @($kkFiles + $izFiles)
     $hostRoot = @('src\image\dwbt\README.TXT', 'bin\image\dwhdroot\LICENSE.TXT')
     $hostDos = @('bin\image\md11base\COMMAND.COM') + $utilFiles
     $hostCmds = @("$common\FM11MODE.COM", "$common\FMNLS.SYS") + $fmTools + @("$common\FMDW.SYS", "$common\DWTIME.COM") +
                 $dskTools + $romTools + @("$fb\bin\test\FMC.COM") + $consAll +
-                @($added | Where-Object { $_ -notmatch '\.(TXT|LIC)$' }) + $kkFull + (Sorted 'bin/image/dwhddoc')
+                $kkFiles + $izFiles + $kkFull + (Sorted 'bin/image/dwhddoc')
     Sjis 'src\image\msdos\MEMO.TXT' 'bin\image\dwhdroot\MEMO.TXT'
-    $hostVz = @($vzAll | Where-Object { $_ -notmatch '\\LICENSE$' }) + @('bin\image\dwhdroot\MEMO.TXT')
+    $hostVz = $vzAll + @('bin\image\dwhdroot\MEMO.TXT')
     foreach ($f in $hostRoot + $hostDos + $hostCmds + $hostVz) { if (-not (Test-Path $f -PathType Leaf)) { throw "no file $f" } }
     Run $mkdw ((@('diskimage/md11dwhd.img') + $hostRoot + @('--dir', 'DOS') + $hostDos + @('--dir', 'CMDS') + $hostCmds +
                 @('--dir', 'VZ') + $hostVz) -replace '\\', '/')
@@ -291,7 +292,7 @@ if ($Set -ne 'disks2d') {
 
 if ($Set -eq 'disks2d' -or $Set -eq 'all') {
     # 2D: md10xtdv / md10wddv = the DOS, DriveWire, dskimg without DSKCPY, KKFEP; md10dsk2 (B:) = VZ and the 64KB dictionary;
-    # md10dsk3 = FORMAT SYS DSKCPY UNZIP; md10dwbt; md10kdic = the full dictionary
+    # md10dsk3 = FORMAT SYS DSKCPY UNZIP; md10kdic = the full dictionary
     $d2 = 'IO.SYS MSDOS.SYS COMMAND.COM CONFIG.SYS README.TXT LICENSE FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM DSKIMG_R.EXE DSKIMG_W.EXE DSKFMT.EXE CHKDSK.COM MEM.EXE'.Split(' ')
     if ($kkFiles.Count) { $d2 += @('KKFEP.COM', 'KKFEP.TXT') }
     foreach ($p in @(@('md10xtdv', 'md11xtdv'), @('md10wddv', 'md11wddv'))) {
@@ -306,11 +307,6 @@ if ($Set -eq 'disks2d' -or $Set -eq 'all') {
     ClearDir bin\image\md10dsk3
     Put ($fmTools + "$common\DSKCPY.EXE" + (Existing @("$izBin\UNZIP.EXE", "$izBin\UNZIP.LIC"))) bin\image\md10dsk3
     Data2d md10dsk3
-    ClearDir bin\image\md10dwbt
-    Put (@('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'FM11MODE.COM', 'FMNLS.SYS', 'LICENSE' | ForEach-Object { "bin\image\md11base\$_" }) +
-         @("$common\FMDW.SYS", "$common\DWTIME.COM", 'src\image\dwbt\CONFIG.SYS', 'src\image\dwbt\AUTOEXEC.BAT',
-           'src\image\dwbt\README.TXT')) bin\image\md10dwbt
-    Disk2d md10dwbt
     if ($kkFull.Count) {
         ClearDir bin\image\md10kdic
         Put @("$kkBin\KKDIC.DIC", "$kkBin\KKDIC.TXT") bin\image\md10kdic

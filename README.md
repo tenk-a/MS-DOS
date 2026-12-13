@@ -18,28 +18,28 @@ PC/XT TEXT-VRAM シミュを行わなければ、
 
 エミュレータは nanno-net MIYAZAKI氏の FM11.exe で動作確認しています。
 
-## 実機
+## 実機転送
 
 実機に関しては、5インチ 2HD 版のみ確認。  
 
-FM-11 の 5インチ 2HD は、シリンダ 0 が単密 128バイト x 26 セクタ、
-が必須という特殊なモノであるため、[dskimg_w](https://github.com/tenk-a/fm-7-11-misc/tools/dskimg/README.md) というツールを作って、
-PC-98 の 5インチドライブで書き込んで作成しています。  
+FM-11 でブート可能な 5インチ 2HD は、シリンダ 0 が単密 128バイト x 26 セクタ、
+が必須という特殊なモノであるため、[dskimg_w](https://github.com/tenk-a/fm-7-11-misc/blob/main/tools/dskimg/README.md) というツールを作って、
+PC-98 の MS-DOS にて 5インチドライブで書き込んで試しました。
 
 ```
 dskimg_w --format md11xtdv.d77 b:
 ```
 
-他に FM-11 用と PCAT 用がありますが、PCATは実機なく全く未確認です。
+他に FM-11 用と PCAT 用がありますが、PCAT は実機が無く全くの未確認です。
 
-## drivewire
+## DriveWire
 
-drivewire という仕組みで、ホストコンピュータとシリアル(RS-232C)接続し、
+DriveWire という仕組みで、ホストコンピュータとシリアル(RS-232C)接続し、
 ホストのdiskイメージを外部ストレージとして使うことが出来ます。
 
 FM-11 は 19200 bps でフロッピーよりもおそいですが、
 30MB ほどの HDD 的 DISKイメージにアクセス可能です。  
-詳しくは [fm-7-11-misc/doc/drivewire.md](https://github.com/tenk-a/fm-7-11-misc/doc/drivewire.md) を参照のこと。
+詳しくは [fm-7-11-misc/doc/drivewire.md](https://github.com/tenk-a/fm-7-11-misc/blob/main/doc/drivewire.md) を参照のこと。
 
 -----------------------------------------------------------------------------------------
 <img width="150" height="150" align="left" style="float: left; margin: 0 10px 0 0;" alt="MS-DOS logo" src=".readmes/msdos-logo.png">   

@@ -41,6 +41,32 @@ FM-11 は 19200 bps でフロッピーよりもおそいですが、
 30MB ほどの HDD 的 DISKイメージにアクセス可能です。  
 詳しくは [fm-7-11-misc/doc/drivewire.md](https://github.com/tenk-a/fm-7-11-misc/blob/main/doc/drivewire.md) を参照のこと。
 
+## 動かない元プログラム
+
+MS-DOS 4.0 に元からあるプログラムのうち、FM-11 で動かないもの。
+
+| プログラム                         | 理由                            | FM-11 用   |
+|------------------------------------|---------------------------------|------------|
+| FORMAT.COM                         | BIOS でのフォーマットができない | FORMAT.EXE |
+| SYS.COM                            | FM-11 の起動部を書けない        | SYS.EXE    |
+| FDISK、FASTOPEN、SMARTDRV.SYS      | PC 固定ディスク用               | -          |
+| KEYB、KEYBOARD.SYS                 | PC のキーボード用               | -          |
+| ANSI.SYS                           | PC XT/AT 用 I/O 使用            | FMANSI.SYS |
+| DISPLAY.SYS                        | EGA、LCD 用                     | FMNLS.SYS  |
+| GRAFTABL、GRAPHICS                 | CGA、IBM 系プリンタ用           | -          |
+| PRINTER.SYS                        | IBM 系プリンタ用                | -          |
+| XMA2EMS.SYS、XMAEM.SYS、EMM386.SYS | 専用の拡張メモリカード、386 用  | 内蔵の EMS |
+| IFSFUNC、FILESYS                   | 対応する IFS ドライバがない     | -          |
+| SELECT                             | IBM PC への導入用               | -          |
+
+| 一部動作しないプログラム           | 動かないところ                  |            |
+|------------------------------------|---------------------------------|------------|
+| MODE                               | プリンタの設定、COM1 の速度など |            |
+| PRINT                              | プリンタへの印刷                |            |
+| RAMDRIVE.SYS、VDISK.SYS            | `/E` (AT の拡張メモリ)          |            |
+
+- BACKUP、DISKCOPY、DISKCOMP は FM-11 用に修正済。
+
 -----------------------------------------------------------------------------------------
 <img width="150" height="150" align="left" style="float: left; margin: 0 10px 0 0;" alt="MS-DOS logo" src=".readmes/msdos-logo.png">   
 

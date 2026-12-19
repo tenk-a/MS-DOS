@@ -131,7 +131,7 @@ foreach ($d in $utils) {
     if ($f) { Put @($f) bin\msdos; $utilFiles += "bin\msdos\$((Split-Path $f -Leaf).ToUpper())" }
 }
 NewDir $common
-foreach ($n in 'FM11MODE.COM', 'FMNLS.SYS', 'FMDW.SYS', 'FMANSI.SYS', 'DWTIME.COM') { Put @("$fb\bin\dos\$n") $common }
+foreach ($n in 'FM11MODE.COM', 'FMNLS.SYS', 'FMDW.SYS', 'FMANSI.SYS', 'DWTIME.COM', 'FMHD.SYS', 'FMHDFMT.COM') { Put @("$fb\bin\dos\$n") $common }
 Put @("$fb\bin\test\KEYT.COM") $common
 $dskimg = "$root\tools\dskimg\bin\FM11"
 foreach ($n in 'FORMAT', 'SYS', 'DSKIMG_R', 'DSKIMG_W', 'DSKCPY', 'DSKFMT') { Put @("$dskimg\$n.exe") $common }
@@ -145,7 +145,7 @@ $dskTools = @("$common\DSKIMG_R.EXE", "$common\DSKIMG_W.EXE", "$common\DSKCPY.EX
 # the base trees: md11base (1024 byte sectors); -Experimental: md11b512, md11b256
 $usys = @((Pick 'bin\msdos-high\IO.SYS' "$src\BIOS\IO.SYS"), (Pick 'bin\msdos-kanji\MSDOS.SYS' "$src\DOS\MSDOS.SYS"),
           (Pick 'bin\msdos-kanji\COMMAND.COM' "$src\CMD\COMMAND\COMMAND.COM"), "$common\FM11MODE.COM", "$common\FMNLS.SYS") +
-        $fmTools + @('src\image\base\CONFIG.SYS', 'src\image\base\README.TXT', '..\LICENSE')
+         $fmTools + @('src\image\base\CONFIG.SYS', 'src\image\base\README.TXT', '..\LICENSE')
 function Base {
     param([string]$Name, [string]$Img, [string[]]$Flags, [switch]$Out)
     ClearDir "bin\image\$Img"
@@ -194,9 +194,11 @@ foreach ($p in @(@('mines', 'MINES'), @('klondike', 'KLONDI'))) {
     }
 }
 
-# Tool NAME BASE CFG KKDIC DROP: the tree of a tool disk = the base without NOTONTOOL, with dskimg, DriveWire, Info-ZIP, kkfep, VZ\
-$toolAdd = $dskTools + @("$common\FMDW.SYS", "$common\FMANSI.SYS", "$common\DWTIME.COM", "$common\KEYT.COM",
-                         'src\image\xtdv\AUTOEXEC.BAT', 'src\image\xtdv\README.TXT')
+# Tool NAME BASE CFG KKDIC DROP: the tree of a tool disk = the base without NOTONTOOL, with dskimg, DriveWire, the hard disk
+# tools, Info-ZIP, kkfep, VZ\
+$hdTools = @("$common\FMHD.SYS", "$common\FMHDFMT.COM")
+$toolAdd = $dskTools + @("$common\FMDW.SYS", "$common\FMANSI.SYS", "$common\DWTIME.COM", "$common\KEYT.COM") + $hdTools +
+           @('src\image\xtdv\AUTOEXEC.BAT', 'src\image\xtdv\README.TXT')
 function Tool {
     param([string]$Name, [string]$From, [string]$Cfg, [string]$Dic, [string[]]$Del)
     $t = "bin\image\$Name"
@@ -226,7 +228,7 @@ if ($Set -ne 'disks2d') {
 
     # dwbt: the boot disk for the DriveWire disk C:; md11dwhd.img (30MB): the host image with the rest
     ClearDir bin\image\md11dwbt
-    Put (@('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'FM11MODE.COM', 'FMNLS.SYS', 'LICENSE' | ForEach-Object { "bin\image\md11base\$_" }) +
+    Put (@('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'FM11MODE.COM', 'FMNLS.SYS', 'LICENSE' | ForEach-Object { "bin\image\md11base\$_" }) + $hdTools +
          @("$common\FMDW.SYS", "$common\DWTIME.COM", 'src\image\dwbt\CONFIG.SYS', 'src\image\dwbt\AUTOEXEC.BAT',
            'src\image\dwbt\README.TXT')) bin\image\md11dwbt
     Disk md11dwbt unified @('--sector1024')
@@ -261,7 +263,7 @@ if ($Set -ne 'disks2d') {
     ClearDir bin\image\dwhddoc
     foreach ($d in $docs) { Sjis $d[1] "bin\image\dwhddoc\$($d[0]).MD" }
     $lic = @(@('MS-DOS 4.0 (DOS\)', 'MIT License', '..\LICENSE'),
-             @('FM11MODE FMNLS FMDW DWTIME FMC (86/fm11bios)', 'zlib License', "$fb\LICENSE"),
+             @('FM11MODE FMNLS FMDW DWTIME FMHD FMHDFMT FMC (86/fm11bios)', 'zlib License', "$fb\LICENSE"),
              @('FORMAT SYS DSKIMG_R DSKIMG_W DSKCPY DSKFMT (tools/dskimg)', 'zlib License', "$root\tools\LICENSE"))
     if ($kkFiles.Count) {
         $lic += , @('KKFEP', 'zlib License', "$kkBin\KKFEP.TXT")
@@ -281,7 +283,7 @@ if ($Set -ne 'disks2d') {
     $hostRoot = @('src\image\dwbt\README.TXT', 'bin\image\dwhdroot\LICENSE.TXT')
     $hostDos = @('bin\image\md11base\COMMAND.COM') + $utilFiles
     $hostCmds = @("$common\FM11MODE.COM", "$common\FMNLS.SYS") + $fmTools + @("$common\FMDW.SYS", "$common\DWTIME.COM") +
-                $dskTools + $romTools + @("$fb\bin\test\FMC.COM") + $consAll +
+                $hdTools + $dskTools + $romTools + @("$fb\bin\test\FMC.COM") + $consAll +
                 $kkFiles + $izFiles + $kkFull + (Sorted 'bin/image/dwhddoc')
     Sjis 'src\image\msdos\MEMO.TXT' 'bin\image\dwhdroot\MEMO.TXT'
     $hostVz = $vzAll + @('bin\image\dwhdroot\MEMO.TXT')
@@ -293,7 +295,7 @@ if ($Set -ne 'disks2d') {
 if ($Set -eq 'disks2d' -or $Set -eq 'all') {
     # 2D: md10xtdv / md10wddv = the DOS, DriveWire, dskimg without DSKCPY, KKFEP; md10dsk2 (B:) = VZ and the 64KB dictionary;
     # md10dsk3 = FORMAT SYS DSKCPY UNZIP; md10kdic = the full dictionary
-    $d2 = 'IO.SYS MSDOS.SYS COMMAND.COM CONFIG.SYS README.TXT LICENSE FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM DSKIMG_R.EXE DSKIMG_W.EXE DSKFMT.EXE CHKDSK.COM MEM.EXE'.Split(' ')
+    $d2 = 'IO.SYS MSDOS.SYS COMMAND.COM CONFIG.SYS README.TXT LICENSE FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM FMHD.SYS FMHDFMT.COM DSKIMG_R.EXE DSKIMG_W.EXE DSKFMT.EXE CHKDSK.COM MEM.EXE'.Split(' ')
     if ($kkFiles.Count) { $d2 += @('KKFEP.COM', 'KKFEP.TXT') }
     foreach ($p in @(@('md10xtdv', 'md11xtdv'), @('md10wddv', 'md11wddv'))) {
         ClearDir "bin\image\$($p[0])"

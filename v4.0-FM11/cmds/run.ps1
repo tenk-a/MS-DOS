@@ -18,20 +18,17 @@ Get-Process Fm11 -EA 0 | Where-Object { $_.Path -like '*\dos-fm11\*' } | Stop-Pr
 $ext = [IO.Path]::GetExtension($Img)
 $dst = Join-Path $tmp "disk$ext"
 Copy-Item $Img $dst -Force -ErrorAction Stop
-$k = 'HKCU:\Software\Culti\Fm11\FM11'
-if (-not (Test-Path $k)) { New-Item -Path $k | Out-Null }
-Set-ItemProperty $k -Name 'ModeSW' -Value $ModeSw -Type DWord
 if ($ImgB) { $dstb = Join-Path $tmp ('diskb' + [IO.Path]::GetExtension($ImgB)); Copy-Item $ImgB $dstb -Force -ErrorAction Stop }
 if ($ImgD) {
     $dstd = Join-Path $tmp 'disk2d.2d'
     Copy-Item $ImgD $dstd -Force -ErrorAction Stop
-    if ($ImgB) { & $Fm11Ps1 run -H2 $dst -H2b $dstb -D2 $dstd | Out-Null } else { & $Fm11Ps1 run -H2 $dst -D2 $dstd | Out-Null }
+    if ($ImgB) { & $Fm11Ps1 run -ModeSw $ModeSw -H2 $dst -H2b $dstb -D2 $dstd | Out-Null } else { & $Fm11Ps1 run -ModeSw $ModeSw -H2 $dst -D2 $dstd | Out-Null }
 } elseif ($ImgB) {
     $dstb = Join-Path $tmp ('diskb' + [IO.Path]::GetExtension($ImgB))
     Copy-Item $ImgB $dstb -Force -ErrorAction Stop
-    & $Fm11Ps1 run -H2 $dst -H2b $dstb | Out-Null
+    & $Fm11Ps1 run -ModeSw $ModeSw -H2 $dst -H2b $dstb | Out-Null
 } else {
-    & $Fm11Ps1 run -H2 $dst | Out-Null
+    & $Fm11Ps1 run -ModeSw $ModeSw -H2 $dst | Out-Null
 }
 Start-Sleep $Wait
 foreach ($line in $Type) {

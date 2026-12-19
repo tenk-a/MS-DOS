@@ -14,3 +14,6 @@ AUTOEXEC    DWTIME gets the date and time from the host,
 Kana-kanji input: KKFEP C:\CMDS\KKDIC.DIC (F10 = on / off)
 FM11MODE    the text mode: FM11MODE [RAW|437|SJIS|AX|DOSV] [FM] [EX|BS]
 LICENSE     MS-DOS 4.0: MIT (Microsoft)
+HARD DISK   DEVICE=FMHD.SYS in CONFIG.SYS (remove its REM) adds it as a drive.
+            FMHDFMT /F formats a new disk: ALL DATA ON IT IS LOST.
+            Checked only on the emulator Fm11.exe, not on a real FM-11.

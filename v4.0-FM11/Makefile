@@ -60,7 +60,7 @@ EMS ?= 1                                # the minimal EMS (src/fmems.asm); make 
 # the stage 0, the shim, FM11MODE.COM FMNLS.SYS FMDW.SYS DWTIME.COM, mkfm11dos and the test programs come from fm-7-11-misc
 # 86/fm11bios (shared with the EDR-DOS port); bin/msdos-kanji/MSDOS.SYS (cmds/build-kj.ps1) = the DBCS DOS, used when it exists
 .PHONY: FORCE
-$(addprefix $(COMMON)/,FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM): $(COMMON)/%: FORCE
+$(addprefix $(COMMON)/,FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM FMHD.SYS FMHDFMT.COM): $(COMMON)/%: FORCE
 	@mkdir -p $(COMMON)
 	@$(FBMAKE) bin/dos/$*
 	@cmp -s $(FB)/bin/dos/$* $@ || cp $(FB)/bin/dos/$* $@
@@ -78,6 +78,7 @@ DSKTOOLS := $(addprefix $(COMMON)/,DSKIMG_R.EXE DSKIMG_W.EXE DSKCPY.EXE DSKFMT.E
 # the CONFIG.SYS of the MS-DOS disks: the XT configuration with the others as comments; AUTOEXEC.BAT: DWTIME, then DATE and
 # TIME only when no DriveWire host answers
 OFFCFG   := src/image/xtdv/CONFIG.SYS src/image/msdos/AUTOEXEC.BAT $(COMMON)/DWTIME.COM
+HDTOOLS  := $(addprefix $(COMMON)/,FMHD.SYS FMHDFMT.COM)
 # the base disk (md11base): the MS-DOS files, the FM-11 mode tools, FORMAT SYS, CONFIG.SYS (the configurations as comments),
 # README.TXT, LICENSE (MIT); no AUTOEXEC.BAT (DOS asks DATE and TIME)
 BASECFG  := src/image/base/CONFIG.SYS src/image/base/README.TXT ../LICENSE
@@ -118,7 +119,7 @@ SECDEF_512 := -DSEC512
 CFG ?= 2
 # IO.SYS of cmds/build-hi.ps1 (moves the DOS above the screen only when the shim asks: 0040:00F2h) if it exists
 USYS = $(if $(wildcard bin/msdos-high/IO.SYS),bin/msdos-high/IO.SYS,$(SRC)/BIOS/IO.SYS) $(if $(wildcard bin/msdos-kanji/MSDOS.SYS),bin/msdos-kanji/MSDOS.SYS,$(SRC)/DOS/MSDOS.SYS) $(if $(wildcard bin/msdos-kanji/COMMAND.COM),bin/msdos-kanji/COMMAND.COM,$(SRC)/CMD/COMMAND/COMMAND.COM) $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(BASECFG)
-u: $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(COMMON)/FMDW.SYS $(COMMON)/FMANSI.SYS $(FMTOOLS) $(COMMON)/DWTIME.COM
+u: $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(COMMON)/FMDW.SYS $(COMMON)/FMANSI.SYS $(HDTOOLS) $(FMTOOLS) $(COMMON)/DWTIME.COM
 	$(MAKE) NAME=$(or $(UNAME),unified) IMG=$(or $(UIMG),md11base) CONFLAGS="-DUNIFIED -DDEFCFG=$(CFG) -DVRAMTOP=$(VRAMTOP) $(SECDEF_$(SECTOR))" MKFLAGS="$(SECMK_$(SECTOR))" DISKOUT="$(if $(UIMG),,1)" SYSFILES="$(USYS)" all
 u256: ; $(MAKE) u SECTOR=256 UNAME=unified-256 UIMG=md11b256
 u512: ; $(MAKE) u SECTOR=512 UNAME=unified-512 UIMG=md11b512
@@ -237,10 +238,11 @@ endef
 build/unified/fmboot2d.bin: build/unified/fmbios.bin FORCE
 	@cmp -s $(FB)/bin/unified/fmboot2d.bin $@ || cp $(FB)/bin/unified/fmboot2d.bin $@
 
-# xtdv / wddv: the base without NOTONTOOL (FORMAT.EXE SYS.EXE stay), with dskimg, DriveWire (FMDW.SYS DWTIME), Info-ZIP,
-# kkfep (86/kkfep, only when it is built: KKFEP.COM .SYS .TXT, KKDIC.TXT and a dictionary as KKDIC.DIC) and the directory VZ
+# xtdv / wddv: the base without NOTONTOOL (FORMAT.EXE SYS.EXE stay), with dskimg, DriveWire (FMDW.SYS DWTIME), the hard
+# disk tools (FMHD.SYS FMHDFMT), Info-ZIP, kkfep (86/kkfep, only when it is built: KKFEP.COM .SYS .TXT, KKDIC.TXT and a
+# dictionary as KKDIC.DIC) and the directory VZ
 NOTONTOOL := DISKCOPY.COM EDLIN.COM BACKUP.COM
-TOOLADD  := $(DSKTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/FMANSI.SYS $(COMMON)/DWTIME.COM $(COMMON)/KEYT.COM src/image/xtdv/AUTOEXEC.BAT src/image/xtdv/README.TXT
+TOOLADD  := $(DSKTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/FMANSI.SYS $(COMMON)/DWTIME.COM $(COMMON)/KEYT.COM $(HDTOOLS) src/image/xtdv/AUTOEXEC.BAT src/image/xtdv/README.TXT
 KKBIN    := ../../kkfep/bin
 KKFILES  := $(wildcard $(KKBIN)/KKFEP.COM $(KKBIN)/KKFEP.SYS $(KKBIN)/KKFEP.TXT $(KKBIN)/KKDIC.TXT)
 # Info-ZIP (86/infozip bld/build.sh, only when it is built): ZIP.EXE UNZIP.EXE and their licenses; to make room, LOWUSE is
@@ -274,7 +276,7 @@ $(eval $(call toolrule,md11x256,md11b256,unified-256,,xtdv,KKD64.DIC,,$(LOWUSE) 
 
 # 2D (299KB on the boot disk): md10xtdv / md10wddv = the DOS, DriveWire, dskimg without DSKCPY, KKFEP; the second disk
 # md10dsk2 (B:) = VZ and the 64KB dictionary
-D2TOOL := IO.SYS MSDOS.SYS COMMAND.COM CONFIG.SYS README.TXT LICENSE FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM \
+D2TOOL := IO.SYS MSDOS.SYS COMMAND.COM CONFIG.SYS README.TXT LICENSE FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM FMHD.SYS FMHDFMT.COM \
           DSKIMG_R.EXE DSKIMG_W.EXE DSKFMT.EXE CHKDSK.COM MEM.EXE $(if $(KKFILES),KKFEP.COM KKFEP.TXT)
 define d2toolrule
 build/image/$(1).stamp: build/image/$(2).stamp src/image/xtdv2d/AUTOEXEC.BAT
@@ -322,7 +324,7 @@ $(eval $(call d2data,md10bas2))
 
 # dwbt: the boot disk for the DriveWire disk C: (CONFIG.SYS REM FM11=... FD2); the host image md11dwhd.img (30MB) has the rest
 DWBTSYS := IO.SYS MSDOS.SYS COMMAND.COM FM11MODE.COM FMNLS.SYS LICENSE
-DWBTADD := $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(addprefix src/image/dwbt/,CONFIG.SYS AUTOEXEC.BAT README.TXT)
+DWBTADD := $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(HDTOOLS) $(addprefix src/image/dwbt/,CONFIG.SYS AUTOEXEC.BAT README.TXT)
 define dwbtrule
 build/image/$(1).stamp: build/unified/tree.stamp $(DWBTADD)
 	@mkdir -p build/image
@@ -344,7 +346,7 @@ KKFULL  := $(wildcard $(KKBIN)/KKDIC.DIC)
 # LICENSE.TXT (cmds/mklicense.sh): the list "NAME: LICENSE" and every license text; HOSTLICS = NAME LICENSE FILE ...
 HOSTLIC  := $(filter %.TXT %.LIC,$(KKFILES) $(IZFILES))
 HOSTLICS := 'MS-DOS 4.0 (DOS\)' 'MIT License' ../LICENSE \
-            'FM11MODE FMNLS FMDW DWTIME FMC (86/fm11bios)' 'zlib License' $(FB)/LICENSE \
+            'FM11MODE FMNLS FMDW DWTIME FMHD FMHDFMT FMC (86/fm11bios)' 'zlib License' $(FB)/LICENSE \
             'FORMAT SYS DSKIMG_R DSKIMG_W DSKCPY DSKFMT (tools/dskimg)' 'zlib License' ../../../tools/LICENSE \
             $(if $(KKFILES),'KKFEP' 'zlib License' $(KKBIN)/KKFEP.TXT \
               'KKDIC.DIC (the dictionary of KKFEP)' 'the notice of Pubdic+' sjis:$(KKBIN)/KKDIC.TXT) \
@@ -355,7 +357,7 @@ HOSTLICS := 'MS-DOS 4.0 (DOS\)' 'MIT License' ../LICENSE \
               ../../../tools/drivewire-svr/LICENSE_1_0.txt)
 HOSTROOT := src/image/dwbt/README.TXT bin/image/dwhdroot/LICENSE.TXT
 HOSTDOS  := bin/image/md11base/COMMAND.COM $(UTILFILES)
-HOSTCMDS := $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(DSKTOOLS) \
+HOSTCMDS := $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(HDTOOLS) $(DSKTOOLS) \
             $(ROMTOOLS) $(FB)/bin/test/FMC.COM $(CONSALL) $(KKFILES) $(IZFILES) $(KKFULL)
 HOSTDOCS := FM11BIOS=$(FB)/README.md DSKIMG=../../../tools/dskimg/README.md \
             ROMSAVE=../../../machine/fm-11/romsave/README.md \

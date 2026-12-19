@@ -12,3 +12,5 @@ REM -- $FF commands, PC-98 ESC sequences (REM the next line to drop it).
 DEVICE=FMANSI.SYS
 REM -- DriveWire disk E: on the RS-232C (REM the next line to drop it).
 DEVICE=FMDW.SYS
+REM -- Hard disk as the next drive (remove the next REM; FMHDFMT formats it).
+REM DEVICE=FMHD.SYS

@@ -1,8 +1,9 @@
 # Fm11.exe test driver for the MS-DOS port to the FM-11: runs a copy of Fm11.exe from %LOCALAPPDATA%\dos-fm11
 # and stops / targets only that copy (a Fm11 the user started is never stopped or typed into).
 #
-#   fm11.ps1 run [-D2 IMG] [-H2 IMG] [-Dip N] [-D2b IMG] [-H2b IMG] [-Com0 HOST:PORT | -Com0 listen:[ADDR:]PORT]
+#   fm11.ps1 run [-D2 IMG] [-H2 IMG] [-Dip N] [-ModeSw N] [-D2b IMG] [-H2b IMG] [-Com0 HOST:PORT | -Com0 listen:[ADDR:]PORT]
 #                                 (re)start Fm11 with images in the 2D0 / 2HD0 (and 1) slots
+#                                 -Hd IMG: the hard disk image of HDD0
 #                                 -Com0: USART 0 (RS-232C) over TCP, for an Fm11.exe with the options -COM0SOCK / -COM0LISTEN
 #   fm11.ps1 shot OUT.png [-Win main|term]   capture a window (term = "USART 0")
 #   fm11.ps1 type "TEXT" [-Win main|term]    type TEXT ("\r" = RETURN, "\b" = BS)
@@ -13,7 +14,8 @@
 # the ROMs are built in) has no command line: it reads the disk images and
 # the boot DIP switches from the registry (HKCU\Software\Culti\Fm11\FM11:
 # 2HD0-3, 2D0-3, DipSW).  The DIP value is $9F by default: bit6 = 0 2HD boot,
-# bit5 = 0 2D boot, bit1-0 = ~drive.
+# bit5 = 0 2D boot, bit1-0 = ~drive.  It reads them only at the start, so run
+# puts the values of the user back as soon as the copy is up.
 #
 # Fm11.exe (1.2.4 or later) is taken from the folder $env:FM11_HOME, or from
 # the folder named in the first line of fm11home.txt beside this script, and
@@ -21,8 +23,9 @@
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Action,
     [Parameter(Position = 1)][string]$Arg,
-    [string]$D2 = '', [string]$H2 = '', [string]$D2b = '', [string]$H2b = '',
+    [string]$D2 = '', [string]$H2 = '', [string]$D2b = '', [string]$H2b = '', [string]$Hd = '',
     [int]$Dip = 0x9F,
+    [int]$ModeSw = -1,
     [string]$Com0 = '',
     [string]$Win = 'main'
 )
@@ -125,14 +128,30 @@ function Set-Reg {
     if (-not (Test-Path $regPath)) { New-Item -Path $regPath | Out-Null }
     # 2 MHz fixed mode: the emulator otherwise runs the CPU 50-100 times too fast
     Set-ItemProperty -Path $regPath -Name 'RealSpeed' -Value 1 -Type DWord
-    foreach ($k in '2HD0', '2HD1', '2HD2', '2HD3', '2D0', '2D1', '2D2', '2D3', 'Com0Sock', 'Com1Sock', 'Com2Sock', 'Com3Sock', 'Com4Sock') {
+    foreach ($k in '2HD0', '2HD1', '2HD2', '2HD3', '2D0', '2D1', '2D2', '2D3', 'HDD0', 'HDD1', 'HDD2', 'HDD3', 'Com0Sock', 'Com1Sock', 'Com2Sock', 'Com3Sock', 'Com4Sock') {
         Set-ItemProperty -Path $regPath -Name $k -Value '' -Type String
     }
     if ($H2) { Set-ItemProperty -Path $regPath -Name '2HD0' -Value $H2 -Type String }
     if ($H2b) { Set-ItemProperty -Path $regPath -Name '2HD1' -Value $H2b -Type String }
     if ($D2) { Set-ItemProperty -Path $regPath -Name '2D0' -Value $D2 -Type String }
     if ($D2b) { Set-ItemProperty -Path $regPath -Name '2D1' -Value $D2b -Type String }
+    if ($Hd) { Set-ItemProperty -Path $regPath -Name 'HDD0' -Value $Hd -Type String }
     Set-ItemProperty -Path $regPath -Name 'DipSW' -Value $Dip -Type DWord
+    if ($ModeSw -ge 0) { Set-ItemProperty -Path $regPath -Name 'ModeSW' -Value $ModeSw -Type DWord }
+}
+
+function Get-Reg {
+    $r = @{}
+    if (Test-Path $regPath) {
+        $key = Get-Item $regPath
+        foreach ($n in $key.GetValueNames()) { $r[$n] = @($key.GetValueKind($n), $key.GetValue($n)) }
+    }
+    $r
+}
+
+function Restore-Reg($old) {
+    foreach ($n in $old.Keys) { Set-ItemProperty -Path $regPath -Name $n -Value $old[$n][1] -Type $old[$n][0] }
+    foreach ($n in (Get-Item $regPath).GetValueNames()) { if (-not $old.ContainsKey($n)) { Remove-ItemProperty -Path $regPath -Name $n } }
 }
 
 switch ($Action) {
@@ -142,20 +161,26 @@ switch ($Action) {
         Start-Sleep -Milliseconds 500
         New-Item -ItemType Directory -Force $runDir | Out-Null
         Copy-Item (Join-Path $src 'Fm11.exe') $exe -Force
-        Set-Reg
         # no focus stealing: the process is started minimized WITHOUT activation (SW_SHOWMINNOACTIVE), then its window is restored without
         # activation (SW_SHOWNOACTIVATE) and put at the bottom of the window stack (the user keeps typing where he was)
         $cl = ''
         if ($Com0 -match '^listen:(.+)$') { $cl = "-COM0LISTEN $($Matches[1])" }
         elseif ($Com0 -match '^(.+):(\d+)$') { $cl = "-COM0SOCK $($Matches[1]) $($Matches[2])" }
         elseif ($Com0) { throw "-Com0 HOST:PORT or listen:[ADDR:]PORT" }
-        $pid2 = [L]::Start($exe, $runDir, $cl)
-        $p = Get-Process -Id $pid2
-        $p.WaitForInputIdle(10000) | Out-Null
-        for ($i = 0; $i -lt 50; $i++) {
-            $hs = [W]::Windows([uint32]$p.Id)
-            if ($hs.Count) { foreach ($h in $hs) { [L]::Quiet($h) }; break }
-            Start-Sleep -Milliseconds 100
+        $old = Get-Reg
+        try {
+            Set-Reg
+            $pid2 = [L]::Start($exe, $runDir, $cl)
+            $p = Get-Process -Id $pid2
+            $p.WaitForInputIdle(10000) | Out-Null
+            for ($i = 0; $i -lt 50; $i++) {
+                $hs = [W]::Windows([uint32]$p.Id)
+                if ($hs.Count) { foreach ($h in $hs) { [L]::Quiet($h) }; break }
+                Start-Sleep -Milliseconds 100
+            }
+            Start-Sleep -Seconds 2
+        } finally {
+            Restore-Reg $old
         }
         "started Fm11 pid $($p.Id)"
     }

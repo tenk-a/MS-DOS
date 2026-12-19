@@ -7,3 +7,5 @@ REM -- FD2: only the drives of the boot FDC (A: B:); the DriveWire disk is C:.
 DEVICE=FMNLS.SYS
 FILES=20
 DEVICE=FMDW.SYS
+REM -- Hard disk as the next drive (remove the next REM; FMHDFMT formats it).
+REM DEVICE=FMHD.SYS

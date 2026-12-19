@@ -1,15 +1,13 @@
-# PC/XT-style MS-DOS 4.0 for the FM-11 EX/BS (8088)
+# PC/XT-style MS-DOS 4.0 for the FM-11 EX/BS
 
-MS-DOS 4.0 の FM-11 EX/BS (8088) 移植版。  
-起動ディスクから、IBM PC の ROM BIOS の代わりをする小さな常駐部 (BIOS シム) が
-読み込まれ、その上で MS-DOS 4.0 の IO.SYS / MSDOS.SYS /
-COMMAND.COM がほぼそのまま動く。
+MS-DOS 4.0 の FM-11 EX/BS 移植版。  
+IBM PC の ROM BIOS の代わりをする小さな常駐部 (BIOS シム) の上で、
+MS-DOS 4.0 がほぼそのまま動く。
 
-- 画面は IBM のテキスト VRAM (B800h) と同じ使い方ができる。
-  AX 風の Shift-JIS の表示 (漢字は漢字 ROM から描く) と、
-  DOS/V の簡易 API (INT 10h AH=FEh/FFh) がある。
-- ドライブは 2HD と 2D のフロッピー、RS-232C 経由の DriveWire のディスク。
-- 起動時の表示は `PC/XT-style DOS for FM-11`。
+- IBM のテキスト VRAM (B800h) と同じ画面、AX 風の Shift-JIS の表示、
+  DOS/V の簡易 API (INT 10h AH=FEh/FFh) が使える。
+- ドライブは 2HD と 2D のフロッピー、RS-232C 経由の DriveWire のディスク、
+  ハードディスク。
 
 使い方は [MANUAL.md](MANUAL.md)。
 
@@ -19,7 +17,7 @@ COMMAND.COM がほぼそのまま動く。
   (256KB 以下は `WIDE` だけ。`XT` の構成は 768KB 以上)。
 
 ## ディスクイメージ
-`diskimage/` に d77 形式で作る。名前は `md` + `11` (2HD) / `10` (2D) + 内容。
+`diskimage/` に d77 形式で作る。`md11` が 2HD、`md10` が 2D。
 中身は [diskimage/README.md](diskimage/README.md)。
 
 | 名前                    | 内容                                                              |
@@ -43,28 +41,17 @@ COMMAND.COM がほぼそのまま動く。
   ディスクを作れる。
 
 ## 起動
-- 時計がないので、起動時に日付 (`年-月-日`、例 `2026-11-27`) と時刻を聞かれる。  
+- 起動時に日付 (`年-月-日`、例 `2026-11-27`) と時刻を聞かれる。  
   DriveWire のホストがつながっていれば `DWTIME` がホストの時刻を入れる。
-- 画面とメモリの構成は CONFIG.SYS の `REM FM11=` 行で選ぶ。
-
-  ```
-  REM FM11=XT AX
-  ```
-
-  | 構成   | 内容                                                       |
-  | ------ | ---------------------------------------------------------- |
-  | `XT`   | B800h の VRAM、AX 風 Shift-JIS、DOS/V API、EMS。通常はこれ |
-  | `DOSV` | 広いメモリ (約 988KB) + DOS/V 方式の仮想 VRAM              |
-  | `WIDE` | 広いメモリ (約 992KB)。テキスト VRAM なし                  |
-
+- 画面とメモリの構成は CONFIG.SYS の `REM FM11=` 行で選ぶ
+  (`REM FM11=XT AX` など)。
 - 文字モードは `FM11MODE` か `CHCP 932` / `CHCP 437` (`DEVICE=FMNLS.SYS`) で
   切り替える。
 
 ## 制限
 - 文字色は 16 色、背景色は 1 色。点滅は出ない。
 - プリンタ (INT 17h) は無い。
-- BIOS を通さずに PC のハードウェアを直接操作するプログラムは動かない。
-- BIOS の日付や "IBM" の文字列は無い。
+- PC のハードウェアを直接操作するプログラムは動かない。
 
 ## ライセンス
 MS-DOS 4.0 は MIT (Microsoft。`../LICENSE`)。

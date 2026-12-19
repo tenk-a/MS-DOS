@@ -9,7 +9,7 @@ github.com/tenk-a/fm-7-11-misc を fm-7-11-misc でチェックアウト、
 を用いている（MS-DOSフォルダ側のスクリプトが呼ばれる）
 
 ツールの入れ方と、全部をまとめて作る手順 (`cmds\all.bat`) は、
-fm-7-11-misc の `doc/build.md`。
+fm-7-11-misc の `doc/build_msdos.md`。
 
 ## ツール
 - DOS 本体 (IO.SYS、MSDOS.SYS、COMMAND.COM、MSBOOT.BIN、コマンド) のビルド:
@@ -89,7 +89,6 @@ cmds\mkdisks.ps1 -Set base      diskimage/md11base.d77 だけ
 - エミュレーター Fm11.exe (8088 で起動) で動かす:
   `cmds\run.ps1 -Img <イメージ>`。`cmds\fm11.ps1` が Fm11.exe を作業用の
   フォルダへ写して使う (置き場所は環境変数 `FM11_HOME`)。
-  Fm11.exe の設定は 1 つなので、ほかで Fm11.exe を使っている間は避ける。
 - 起動してコマンドを打ち、画面を保存する:
   `test\runimg.ps1 -Img <イメージ> -Name <名前> -Cmds
   @('2026-10-23\r','\r','dir\r') [-Vk 0x70]` → `build\work\<名前>.png`。

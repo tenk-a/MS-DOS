@@ -22,8 +22,9 @@ PC/XT TEXT-VRAM シミュを行わなければ、
 
 実機に関しては、5インチ 2HD 版のみ確認。  
 
-FM-11 でブート可能な 5インチ 2HD は、シリンダ 0 が単密 128バイト x 26 セクタ、
-が必須という特殊なモノであるため、[dskimg_w](https://github.com/tenk-a/fm-7-11-misc/blob/main/tools/dskimg/README.md) というツールを作って、
+2HD の起動ディスクは PC-98 の 2HD と同じ形 (77 シリンダ x 2 面 x 8 セクタ x
+1024 バイト) です。
+[dskimg_w](https://github.com/tenk-a/fm-7-11-misc/blob/main/tools/dskimg/README.md) というツールを作って、
 PC-98 の MS-DOS にて 5インチドライブで書き込んで試しました。
 
 ```

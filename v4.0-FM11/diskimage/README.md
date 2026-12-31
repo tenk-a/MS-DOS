@@ -1,25 +1,26 @@
 # diskimage
 
-FM-11 (8088) 用 MS-DOS 4.0 のディスクイメージ。
-名前と組みは fm-7-11-misc の `doc/diskimage.md` に従う
-(`md` + 機種 `11` = 2HD / `10` = 2D + 内容)。形式は d77。
-`cmds\mkdisks.ps1` が作る。2D は `md10base` `md10bas2` `md10dwbt` だけ作り、
-ほかの 2D は `cmds\mkdisks.ps1 -Set disks2d` で作る。
-詰める前のファイルは `bin/image/<名前>/` にある。
+FM-11 用 MS-DOS 4.0 のディスクイメージ。
+`md11` が 2HD、`md10` が 2D (名前の読み方は fm-7-11-misc の
+`doc/diskimage.md`)。形式は d77。作り方は `../doc/build.md`。
 
-| 名前                                          | 内容                                                                                                       |
-|-----------------------------------------------|------------------------------------------------------------------------------------------------------------|
-| `md11base`                                    | 基本。MS-DOS 4.0 そのものと FM-11 のモード調整ツール。2HD、1024 バイトセクタ。`make` (= `make u`) でも作る |
-| `md10base` `md10bas2`                         | `md11base` の 2D 版 2 枚組。2 枚目は残りのコマンド (起動しない)                                            |
-| `md11xtdv`                                    | ツール入り、XT + DOS/V で起動。2HD、1024 バイトセクタ。生イメージ `md11xtdv.img` も作る                    |
-| `md11wddv`                                    | ツール入り、広いメモリ + DOS/V で起動。2HD                                                                 |
-| `md10xtdv` `md10wddv` + `md10dsk2` `md10dsk3` | ツール入りの 2D 版 3 枚組。2 枚目 `md10dsk2` と 3 枚目 `md10dsk3` (起動しない、両方で共通) は B: に入れる  |
-| `md11dwbt` `md10dwbt`                         | ホストの DriveWire を C: にして使う起動ディスク (2HD / 2D)                                                 |
-| `md11dwhd.img`                                | `dwbt` 用のホスト側イメージ (30MB、FAT12、`mkdwdisk` の既定の形)。全部入り                                 |
-| `md10kdic`                                    | kkfep の全部入りの辞書 `KKDIC.DIC` (292KB) と `KKDIC.TXT` の 2D (起動しない)。EDR-DOS でも使える           |
+| 名前                                          | 内容                                                                                                                             |
+|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `md11base`                                    | 基本。MS-DOS 4.0 そのものと FM-11 のモード調整ツール。2HD、1024 バイトセクタ。`make` (= `make u`) でも作る                       |
+| `md10base` `md10bas2`                         | `md11base` の 2D 版 2 枚組。2 枚目は残りのコマンド (起動しない)                                                                  |
+| `md11xtdv`                                    | ツール入り、XT + DOS/V で起動。2HD、1024 バイトセクタ。生イメージ `md11xtdv.img` も作る                                          |
+| `md11wddv`                                    | ツール入り、広いメモリ + DOS/V で起動。2HD                                                                                       |
+| `md10xtdv` `md10wddv` + `md10dsk2` `md10dsk3` | ツール入りの 2D 版 3 枚組。2 枚目 `md10dsk2` と 3 枚目 `md10dsk3` (起動しない、両方で共通) は B: に入れる。`-Set disks2d` で作る |
+| `md11dwbt` `md10dwbt`                         | ホストの DriveWire を C: にして使う起動ディスク (2HD / 2D)                                                                       |
+| `md10kdic`                                    | kkfep の全部入りの辞書 `KKDIC.DIC` (292KB) と `KKDIC.TXT` の 2D (起動しない)。EDR-DOS でも使える                                 |
+| `md11_hdd.img`                                | 起動できるハードディスク (M2242B、FAT12 の 30MB と 10MB)。全部入り。`drivewire-svr` にも流用できる                               |
+| `md11hdbt`                                    | `md11xtdv` に `FMHDFMT.COM` を入れた 2HD。`-Set hd` で作る                                                                       |
 
 2D から起動すると A: B: = 2D、C: D: = 2HD。
 Fm11.exe で 2D から起動するには、2HD を入れないか DIP を DFh にする。
+
+2D のイメージとハードディスク (`FMHD.SYS` `FMHDFMT`) は、
+エミュレータ (Fm11.exe) だけで確かめた。
 
 ## 中身
 
@@ -70,14 +71,15 @@ Fm11.exe で 2D から起動するには、2HD を入れないか DIP を DFh �
 `FMHD.SYS` `FMHDFMT`、`CONFIG.SYS` (`REM FM11=XT DOSV FD2`)、
 `AUTOEXEC.BAT` (PATH は A:\;C:\DOS;C:\CMDS;C:\VZ)、`README.TXT`、`LICENSE`。
 
-**md11dwhd.img**: 次のフォルダに分けて入れる。
-ホストは `drivewire-svr -s COMn -b 9600 -0 md11dwhd.img`。
+**md11_hdd.img** (`src/image/hd`): 次のフォルダに分けて入れる。
+DriveWire のホスト側に使うときは
+`drivewire-svr -s COMn -b 9600 -0 md11_hdd.img`。
 
-| 場所    | 中身                                                                                                                                                                                                                                                                                                |
-|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ルート  | dwbt の `README.TXT`、`LICENSE.TXT` (入っているソフトとライセンス)                                                                                                                                                                                                                                  |
-| `DOS\`  | COMMAND.COM と MS-DOS のコマンド全部                                                                                                                                                                                                                                                                |
-| `CMDS\` | 足したコマンド: FM11MODE FMNLS FMDW.SYS DWTIME FMHD.SYS FMHDFMT、FORMAT SYS、DSKIMG 一式、ZIP UNZIP (Info-ZIP)、SAVESUB SAVEBIOS RS232T FMC、cons の見本 (`P_*.EXE` `V_*.EXE`)、KKFEP と全部入りの辞書 `KKDIC.DIC`、そのライセンス文 (`ZIP.LIC` `UNZIP.LIC` `KKFEP.TXT` `KKDIC.TXT`)、説明 (`*.MD`) |
-| `VZ\`   | VZ Editor (その `LICENSE` も)、`MEMO.TXT`                                                                                                                                                                                                                                                           |
+| 場所    | 中身                                                                                                                                                                                                                                                                                                                                                              |
+|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ルート  | OS、`CONFIG.SYS`、`AUTOEXEC.BAT`、`README.TXT`、`LICENSE.TXT` (入っているソフトとライセンス)                                                                                                                                                                                                                                                                      |
+| `DOS\`  | COMMAND.COM と MS-DOS のコマンド全部                                                                                                                                                                                                                                                                                                                              |
+| `CMDS\` | 足したコマンド: FM11MODE FMNLS FMDW.SYS FMANSI.SYS DWTIME FMHD.SYS FMHDFMT、FORMAT SYS、DSKIMG 一式、ZIP UNZIP (Info-ZIP)、SAVESUB SAVEBIOS RS232T FMC、cons の見本 (`P_*.EXE` `V_*.EXE`)、KKFEP と 96KB 版の辞書 `KKD96.DIC` (AUTOEXEC.BAT が使う) と全部入りの辞書 `KKDIC.DIC`、そのライセンス文 (`ZIP.LIC` `UNZIP.LIC` `KKFEP.TXT` `KKDIC.TXT`)、説明 (`*.MD`) |
+| `VZ\`   | VZ Editor (その `LICENSE` も)、`MEMO.TXT`                                                                                                                                                                                                                                                                                                                         |
 
 `CMDS\` の `*.MD` は fm-7-11-misc の各 `README.md` を Shift-JIS にしたもの。

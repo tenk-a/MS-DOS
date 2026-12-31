@@ -26,8 +26,8 @@ fm-7-11-misc の `doc/build_msdos.md`。
   `tools/dskimg` の FM-11 用 (FORMAT、SYS、`DSKIMG_R/W` `DSKCPY` `DSKFMT`。
   Open Watcom v2 で `bld\build.bat FM11`)、
   `machine/fm-11/romsave` の `bld\build_dos.bat`。
-- ホスト側のツール `mkdwdisk.exe` は fm-7-11-misc の `cmds/` にあるものを使う
-  (`tools/mkdwdisk` を作って `tools\init.bat`)。
+- ホスト側のツール `dskcnv.exe` は fm-7-11-misc の `cmds/` にあるものを使う
+  (`tools/dskcnv` を作って `tools\init.bat`)。
 - VZ Editor は `86/VZ-Misc` でビルドしたもの
   (`bld\build.ps1 -Hard IBMAX|IBMJ|US|TOOLS`) と、
   `86/VZEditor` の定義ファイルを入れる。無いと止まる。
@@ -42,7 +42,10 @@ cmds\build-hi.ps1       bin/msdos-high/   DOS を RAM の上端へ移せる IO.S
 cmds\mkdisks.ps1        ディスクイメージ (diskimage/)。2D は md10base の組と md10dwbt だけ
 cmds\mkdisks.ps1 -Set disks2d   ほかの 2D のディスクイメージ
 cmds\mkdisks.ps1 -Set base      diskimage/md11base.d77 だけ
+cmds\mkdisks.ps1 -Set hd        diskimage/md11hdbt.d77 だけ
 ```
+- `-Set hd` は、先に `mkdisks.ps1` が作った `bin/image/md11xtdv` を使う。
+  `FMHDFMT.COM` もここで作る (`build/image/`)。
 - `cmds/build.ps1` は、ソースの行末が CRLF でないと通らない
   (`git clone -c core.autocrlf=true`)。
 - `bin/msdos-kanji/` と `bin/msdos-high/` は、あれば `mkdisks.ps1` が使う。

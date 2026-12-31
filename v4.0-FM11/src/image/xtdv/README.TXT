@@ -22,5 +22,6 @@ disk).
 LICENSE     MS-DOS 4.0: MIT (Microsoft)
 Date: enter 2026-12-06 (year-month-day)
 HARD DISK   DEVICE=FMHD.SYS in CONFIG.SYS (remove its REM) adds it as a drive.
-            FMHDFMT /F formats a new disk: ALL DATA ON IT IS LOST.
+            FMHDFMT 0 formats a new disk: ALL DATA ON IT IS LOST.
             Checked only on the emulator Fm11.exe, not on a real FM-11.
+2D DISKS    checked only on the emulator Fm11.exe, not on a real FM-11.

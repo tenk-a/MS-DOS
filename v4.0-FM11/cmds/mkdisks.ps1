@@ -1,12 +1,14 @@
 param(
-    [ValidateSet('disks', 'disks2d', 'all', 'base')][string]$Set = 'disks',
+    [ValidateSet('disks', 'disks2d', 'all', 'base', 'hd')][string]$Set = 'disks',
     [switch]$NoBios,
     [string]$ConsBin = '',
     [switch]$Experimental
 )
 # The disk images of the MS-DOS 4.0 FM-11 port on Windows (what "make disks" / "make disks2d" of the Makefile do in WSL):
-#   mkdisks.ps1            diskimage\md*.d77, md11xtdv.img, md11dwhd.img   (2D: md10base md10bas2 md10dwbt only)
+#   mkdisks.ps1            diskimage\md*.d77, md11xtdv.img, md11_hdd.img   (2D: md10base md10bas2 md10dwbt only)
 #   mkdisks.ps1 -Set disks2d   the other 2D disks      -Set all   both      -Set base   md11base only
+#   mkdisks.ps1 -Set hd        diskimage\md11hdbt.d77 (md11xtdv with FMHDFMT.COM, which makes a hard disk that boots on
+#                              the FM-11) only, from the tree an earlier run left
 #   -Experimental (or FM711MISC_EXPERIMENTAL=1)   also the experimental disks md11x512 md11x256 (512 / 256 byte sectors)
 # Before: cmds\build.ps1 (and build-kj.ps1, build-hi.ps1), 86\VZ-Misc, tools\dskimg (FM11), machine\fm-11\romsave (dos);
 # 86\fm11bios is built here (bld\build.ps1: nasm and g++ in PATH) unless -NoBios.  The work is in build\ and bin\.
@@ -90,7 +92,11 @@ function Sorted {
     $l.Sort([StringComparer]::Ordinal)
     $l.ToArray()
 }
+# HdFmt OUT: FMHDFMT.COM, the program of 86\fm11bios and the first sectors of a hard disk that boots
+$hb = @("--stage0", "$fb/bin/unified/fmboothd.bin", "--msboot", "$src/BOOT/MSBOOT.BIN", "--shim", "$fb/bin/unified/fmbios.bin")
+function HdFmt { param([string]$Out) Run $mk (@("hdfmt", $Out, "--prog", "$fb/bin/dos/FMHDFMT.STB") + $hb) }
 # Disk NAME BUILD FLAGS RAW: the 2HD image diskimage\NAME.d77 of bin\image\NAME; Disk2d: the 2D boot image; Data2d: a 2D data disk
+# (on the 2D boot disks but md10dwbt there is room only for FMHDFMT without the boot code)
 function Disk {
     param([string]$Name, [string]$Bld, [string[]]$Flags, [switch]$Raw)
     Run $mk (@('build', "build/image/$Name.img", '--stage0', "bin/$Bld/fmboot.bin", '--msboot', "$src/BOOT/MSBOOT.BIN",
@@ -100,6 +106,8 @@ function Disk {
 }
 function Disk2d {
     param([string]$Name)
+    $h = "bin/image/$Name/FMHDFMT.COM"
+    if ($Name -ne "md10dwbt" -and (Test-Path $h)) { Copy-Item "$fb/bin/dos/FMHDFMT.STB" $h -Force }
     Run $mk @('build', "build/image/$Name.2d", '--2d', '--stage0', 'bin/unified/fmboot2d.bin', '--msboot', "$src/BOOT/MSBOOT.BIN",
               '--shim', 'bin/unified/fmbios.bin', '--tree', "bin/image/$Name")
     Run $mk @('d77', "build/image/$Name.2d", "diskimage/$Name.d77")
@@ -121,6 +129,19 @@ if (-not (Test-Path $mk)) { throw "no $mk (86\fm11bios\bld\build.bat)" }
 NewDir build\image
 NewDir diskimage
 
+if ($Set -eq 'hd') {
+    if (-not (Test-Path bin\image\md11xtdv\IO.SYS)) { throw 'no bin\image\md11xtdv (run mkdisks.ps1 without -Set hd first)' }
+    HdFmt build/image/FMHDFMT.COM
+    # md11hdbt.d77: md11xtdv with FMHDFMT.COM, the floppy that makes the hard disk of a real FM-11 a boot disk
+    CopyTree bin\image\md11xtdv bin\image\md11hdbt
+    Put @('build\image\FMHDFMT.COM') bin\image\md11hdbt
+    Run $mk @('build', 'build/image/md11hdbt.img', '--sector1024', '--stage0', "$fb/bin/unified/fmboot.bin", '--msboot', "$src/BOOT/MSBOOT.BIN",
+              '--shim', "$fb/bin/unified/fmbios.bin", '--tree', 'bin/image/md11hdbt')
+    Run $mk @('d77', 'build/image/md11hdbt.img', 'diskimage/md11hdbt.d77')
+    'mkdisks: done'
+    exit 0
+}
+
 # bin\msdos: the MS-DOS files of the original build; bin\fm11: the FM-11 programs, FORMAT SYS and the disk tools, the ROM savers
 $utils = 'APPEND ASSIGN ATTRIB BACKUP CHKDSK COMP DEBUG DISKCOMP DISKCOPY EDLIN EXE2BIN FC FIND JOIN LABEL MEM MODE MORE NLSFUNC PRINT RECOVER REPLACE RESTORE SHARE SORT SUBST TREE XCOPY'.Split(' ')
 $utilFiles = @()
@@ -131,7 +152,8 @@ foreach ($d in $utils) {
     if ($f) { Put @($f) bin\msdos; $utilFiles += "bin\msdos\$((Split-Path $f -Leaf).ToUpper())" }
 }
 NewDir $common
-foreach ($n in 'FM11MODE.COM', 'FMNLS.SYS', 'FMDW.SYS', 'FMANSI.SYS', 'DWTIME.COM', 'FMHD.SYS', 'FMHDFMT.COM') { Put @("$fb\bin\dos\$n") $common }
+foreach ($n in 'FM11MODE.COM', 'FMNLS.SYS', 'FMDW.SYS', 'FMANSI.SYS', 'DWTIME.COM', 'FMHD.SYS') { Put @("$fb\bin\dos\$n") $common }
+HdFmt bin/fm11/FMHDFMT.COM
 Put @("$fb\bin\test\KEYT.COM") $common
 $dskimg = "$root\tools\dskimg\bin\FM11"
 foreach ($n in 'FORMAT', 'SYS', 'DSKIMG_R', 'DSKIMG_W', 'DSKCPY', 'DSKFMT') { Put @("$dskimg\$n.exe") $common }
@@ -179,6 +201,7 @@ $vzAll = @('VZUS.COM VZUS.DEF VZIBMAX.COM VZIBMAX.DEF VZIBMJ.COM VZIBMJ.DEF VZFL
 $kkBin = '..\..\kkfep\bin'
 $kkFiles = Existing @("$kkBin\KKFEP.COM", "$kkBin\KKFEP.SYS", "$kkBin\KKFEP.TXT", "$kkBin\KKDIC.TXT")
 $kkFull = Existing @("$kkBin\KKDIC.DIC")
+$kk96 = Existing @("$kkBin\KKD96.DIC")
 $izBin = '..\..\infozip\bin'
 $izFiles = Existing @("$izBin\UNZIP.EXE", "$izBin\UNZIP.LIC", "$izBin\ZIP.EXE", "$izBin\ZIP.LIC")
 $lowUse = 'APPEND.EXE COMP.COM DISKCOMP.COM EXE2BIN.EXE JOIN.EXE NLSFUNC.EXE PRINT.COM RECOVER.COM REPLACE.EXE RESTORE.COM SHARE.EXE SUBST.EXE VZ\VZUS.COM VZ\VZUS.DEF'.Split(' ')
@@ -219,14 +242,14 @@ if ($Set -ne 'disks2d') {
     Disk md11wddv unified @('--sector1024')
     if ($Experimental) {
         Base unified-512 md11b512 @('--sector512')
-        Tool md11x512 md11b512 xtdv KKD64.DIC $izDrop
+        Tool md11x512 md11b512 xtdv KKD64.DIC ($izDrop + @('ZIP.EXE', 'ZIP.LIC'))
         Disk md11x512 unified-512 @('--sector512')
         Base unified-256 md11b256 @()
         Tool md11x256 md11b256 xtdv KKD64.DIC ($lowUse + @('ZIP.EXE', 'ZIP.LIC'))
         Disk md11x256 unified-256 @()
     }
 
-    # dwbt: the boot disk for the DriveWire disk C:; md11dwhd.img (30MB): the host image with the rest
+    # dwbt: the boot disk for the DriveWire disk C:; md11_hdd.img has the rest
     ClearDir bin\image\md11dwbt
     Put (@('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM', 'FM11MODE.COM', 'FMNLS.SYS', 'LICENSE' | ForEach-Object { "bin\image\md11base\$_" }) + $hdTools +
          @("$common\FMDW.SYS", "$common\DWTIME.COM", 'src\image\dwbt\CONFIG.SYS', 'src\image\dwbt\AUTOEXEC.BAT',
@@ -253,10 +276,9 @@ if ($Set -ne 'disks2d') {
         Disk md11priv unified @('--sector1024')
     }
 
-    $mkdw = "$root\cmds\mkdwdisk.exe"
-    if (-not (Test-Path $mkdw)) { throw "no $mkdw (tools\mkdwdisk\bld\build.bat, tools\init.bat)" }
-    # the root: README.TXT, LICENSE.TXT; DOS\: the MS-DOS commands; CMDS\: the added commands, their notes (Shift-JIS); VZ\
-    $docs = @(@('FM11BIOS', "$fb\README.md"), @('DSKIMG', "$root\tools\dskimg\README.md"),
+    # md11_hdd.img: a hard disk (M2242B, volumes of 30MB and 10MB) that boots, also the DriveWire disk of the others
+    # the root: the DOS, CONFIG.SYS AUTOEXEC.BAT README.TXT, LICENSE.TXT; DOS\: the MS-DOS commands; CMDS\: the added commands, their notes (Shift-JIS); VZ\
+    $docs = @(@('FM11BIOS', "$fb\doc\usage.md"), @('DSKIMG', "$root\tools\dskimg\README.md"),
               @('ROMSAVE', "$root\machine\fm-11\romsave\README.md"))
     if ($kkFiles.Count) { $docs += , @('KKFEP', '..\..\kkfep\README.md') }
     if ($izFiles.Count) { $docs += , @('INFOZIP', '..\..\infozip\README.md') }
@@ -280,16 +302,23 @@ if ($Set -ne 'disks2d') {
     }
     ClearDir bin\image\dwhdroot
     License 'bin\image\dwhdroot\LICENSE.TXT' $lic
-    $hostRoot = @('src\image\dwbt\README.TXT', 'bin\image\dwhdroot\LICENSE.TXT')
+    $hostRoot = @('IO.SYS', 'MSDOS.SYS', 'COMMAND.COM' | ForEach-Object { "bin\image\md11base\$_" }) +
+                @('CONFIG.SYS', 'AUTOEXEC.BAT', 'README.TXT' | ForEach-Object { "src\image\hd\$_" }) + @('bin\image\dwhdroot\LICENSE.TXT')
     $hostDos = @('bin\image\md11base\COMMAND.COM') + $utilFiles
-    $hostCmds = @("$common\FM11MODE.COM", "$common\FMNLS.SYS") + $fmTools + @("$common\FMDW.SYS", "$common\DWTIME.COM") +
+    $hostCmds = @("$common\FM11MODE.COM", "$common\FMNLS.SYS") + $fmTools +
+                @("$common\FMDW.SYS", "$common\FMANSI.SYS", "$common\DWTIME.COM") +
                 $hdTools + $dskTools + $romTools + @("$fb\bin\test\FMC.COM") + $consAll +
-                $kkFiles + $izFiles + $kkFull + (Sorted 'bin/image/dwhddoc')
+                $kkFiles + $izFiles + $kkFull + $kk96 + (Sorted 'bin/image/dwhddoc')
     Sjis 'src\image\msdos\MEMO.TXT' 'bin\image\dwhdroot\MEMO.TXT'
     $hostVz = $vzAll + @('bin\image\dwhdroot\MEMO.TXT')
-    foreach ($f in $hostRoot + $hostDos + $hostCmds + $hostVz) { if (-not (Test-Path $f -PathType Leaf)) { throw "no file $f" } }
-    Run $mkdw ((@('diskimage/md11dwhd.img') + $hostRoot + @('--dir', 'DOS') + $hostDos + @('--dir', 'CMDS') + $hostCmds +
-                @('--dir', 'VZ') + $hostVz) -replace '\\', '/')
+    $t = 'bin\image\md11_hdd'
+    ClearDir $t
+    foreach ($d in 'DOS', 'CMDS', 'VZ') { NewDir "$t\$d" }
+    Put $hostRoot $t
+    Put $hostDos "$t\DOS"
+    Put $hostCmds "$t\CMDS"
+    Put $hostVz "$t\VZ"
+    Run $mk (@('build', 'diskimage/md11_hdd.img', '--hd=M2242B,30') + $hb + @('--tree', 'bin/image/md11_hdd'))
 }
 
 if ($Set -eq 'disks2d' -or $Set -eq 'all') {

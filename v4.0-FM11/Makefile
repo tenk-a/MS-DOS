@@ -60,10 +60,17 @@ EMS ?= 1                                # the minimal EMS (src/fmems.asm); make 
 # the stage 0, the shim, FM11MODE.COM FMNLS.SYS FMDW.SYS DWTIME.COM, mkfm11dos and the test programs come from fm-7-11-misc
 # 86/fm11bios (shared with the EDR-DOS port); bin/msdos-kanji/MSDOS.SYS (cmds/build-kj.ps1) = the DBCS DOS, used when it exists
 .PHONY: FORCE
-$(addprefix $(COMMON)/,FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM FMHD.SYS FMHDFMT.COM): $(COMMON)/%: FORCE
+$(addprefix $(COMMON)/,FM11MODE.COM FMNLS.SYS FMDW.SYS FMANSI.SYS DWTIME.COM FMHD.SYS): $(COMMON)/%: FORCE
 	@mkdir -p $(COMMON)
 	@$(FBMAKE) bin/dos/$*
 	@cmp -s $(FB)/bin/dos/$* $@ || cp $(FB)/bin/dos/$* $@
+# FMHDFMT.COM: the program and the first sectors of a hard disk that boots (without them on the 2D disks but md10dwbt)
+$(COMMON)/FMHDFMT.COM: FORCE
+	@mkdir -p $(COMMON) build
+	@$(FBMAKE) bin/dos/FMHDFMT.STB cmds/mkfm11dos u
+	@$(MKFM) hdfmt build/FMHDFMT.COM --prog $(FB)/bin/dos/FMHDFMT.STB --stage0 $(FB)/bin/unified/fmboothd.bin \
+	    --msboot $(SRC)/BOOT/MSBOOT.BIN --shim $(FB)/bin/unified/fmbios.bin
+	@cmp -s build/FMHDFMT.COM $@ || cp build/FMHDFMT.COM $@
 $(COMMON)/KEYT.COM: FORCE
 	@mkdir -p $(COMMON)
 	@$(FBMAKE) bin/test/keyt.COM
@@ -271,7 +278,7 @@ $(call diskrule,$(1),$(3),$(4),$(7))
 endef
 $(eval $(call toolrule,md11xtdv,md11base,unified,--sector1024,xtdv,KKD96.DIC,1,$(IZDROP)))
 $(eval $(call toolrule,md11wddv,md11base,unified,--sector1024,wddv,KKD96.DIC,,$(IZDROP)))
-$(eval $(call toolrule,md11x512,md11b512,unified-512,--sector512,xtdv,KKD64.DIC,,$(IZDROP)))
+$(eval $(call toolrule,md11x512,md11b512,unified-512,--sector512,xtdv,KKD64.DIC,,$(IZDROP) ZIP.EXE ZIP.LIC))
 $(eval $(call toolrule,md11x256,md11b256,unified-256,,xtdv,KKD64.DIC,,$(LOWUSE) ZIP.EXE ZIP.LIC))
 
 # 2D (299KB on the boot disk): md10xtdv / md10wddv = the DOS, DriveWire, dskimg without DSKCPY, KKFEP; the second disk
@@ -283,6 +290,7 @@ build/image/$(1).stamp: build/image/$(2).stamp src/image/xtdv2d/AUTOEXEC.BAT
 	rm -rf bin/image/$(1)
 	mkdir -p bin/image/$(1)
 	cp $(addprefix bin/image/$(2)/,$(D2TOOL)) src/image/xtdv2d/AUTOEXEC.BAT bin/image/$(1)/
+	cp $(FB)/bin/dos/FMHDFMT.STB bin/image/$(1)/FMHDFMT.COM
 	touch $$@
 $(call d2rule,$(1))
 endef
@@ -322,7 +330,7 @@ build/image/md10bas2.stamp: build/image/md10base.stamp
 $(eval $(call d2rule,md10base))
 $(eval $(call d2data,md10bas2))
 
-# dwbt: the boot disk for the DriveWire disk C: (CONFIG.SYS REM FM11=... FD2); the host image md11dwhd.img (30MB) has the rest
+# dwbt: the boot disk for the DriveWire disk C: (CONFIG.SYS REM FM11=... FD2); the hard disk image md11_hdd.img has the rest
 DWBTSYS := IO.SYS MSDOS.SYS COMMAND.COM FM11MODE.COM FMNLS.SYS LICENSE
 DWBTADD := $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(HDTOOLS) $(addprefix src/image/dwbt/,CONFIG.SYS AUTOEXEC.BAT README.TXT)
 define dwbtrule
@@ -337,12 +345,9 @@ $(eval $(call dwbtrule,md11dwbt))
 $(eval $(call diskrule,md11dwbt,unified,--sector1024,))
 $(eval $(call dwbtrule,md10dwbt))
 $(eval $(call d2rule,md10dwbt))
-MKDW    := ../../../cmds/mkdwdisk
-$(MKDW): FORCE
-	@$(MAKE) -s --no-print-directory -C ../../../tools/mkdwdisk/src
-	@sh ../../../tools/init.sh >/dev/null
 KKFULL  := $(wildcard $(KKBIN)/KKDIC.DIC)
-# the root: README.TXT, LICENSE.TXT; DOS/: the MS-DOS commands; CMDS/: the added commands, their notes (Shift-JIS); VZ/
+# md11_hdd.img: a hard disk (M2242B, volumes of 30MB and 10MB) that boots, also the DriveWire disk of the others
+# the root: the DOS, CONFIG.SYS AUTOEXEC.BAT README.TXT, LICENSE.TXT; DOS/: the MS-DOS commands; CMDS/: the added commands, their notes (Shift-JIS); VZ/
 # LICENSE.TXT (cmds/mklicense.sh): the list "NAME: LICENSE" and every license text; HOSTLICS = NAME LICENSE FILE ...
 HOSTLIC  := $(filter %.TXT %.LIC,$(KKFILES) $(IZFILES))
 HOSTLICS := 'MS-DOS 4.0 (DOS\)' 'MIT License' ../LICENSE \
@@ -355,11 +360,11 @@ HOSTLICS := 'MS-DOS 4.0 (DOS\)' 'MIT License' ../LICENSE \
             'VZ Editor (VZ\)' 'BSD 3-Clause License' bin/vz/LICENSE \
             $(if $(CONSALL),'the samples of cons (P_*.EXE V_*.EXE)' 'Boost Software License 1.0' \
               ../../../tools/drivewire-svr/LICENSE_1_0.txt)
-HOSTROOT := src/image/dwbt/README.TXT bin/image/dwhdroot/LICENSE.TXT
+HOSTROOT := $(addprefix src/image/hd/,CONFIG.SYS AUTOEXEC.BAT README.TXT) bin/image/dwhdroot/LICENSE.TXT
 HOSTDOS  := bin/image/md11base/COMMAND.COM $(UTILFILES)
-HOSTCMDS := $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/DWTIME.COM $(HDTOOLS) $(DSKTOOLS) \
-            $(ROMTOOLS) $(FB)/bin/test/FMC.COM $(CONSALL) $(KKFILES) $(IZFILES) $(KKFULL)
-HOSTDOCS := FM11BIOS=$(FB)/README.md DSKIMG=../../../tools/dskimg/README.md \
+HOSTCMDS := $(COMMON)/FM11MODE.COM $(COMMON)/FMNLS.SYS $(FMTOOLS) $(COMMON)/FMDW.SYS $(COMMON)/FMANSI.SYS $(COMMON)/DWTIME.COM $(HDTOOLS) $(DSKTOOLS) \
+            $(ROMTOOLS) $(FB)/bin/test/FMC.COM $(CONSALL) $(KKFILES) $(IZFILES) $(KKFULL) $(wildcard $(KKBIN)/KKD96.DIC)
+HOSTDOCS := FM11BIOS=$(FB)/doc/usage.md DSKIMG=../../../tools/dskimg/README.md \
             ROMSAVE=../../../machine/fm-11/romsave/README.md \
             $(if $(KKFILES),KKFEP=../../kkfep/README.md) $(if $(IZFILES),INFOZIP=../../infozip/README.md)
 HOSTVZ   := $(VZALL) bin/image/dwhdroot/MEMO.TXT
@@ -369,14 +374,21 @@ bin/image/dwhdroot/MEMO.TXT: src/image/msdos/MEMO.TXT
 bin/image/dwhdroot/LICENSE.TXT: cmds/mklicense.sh ../LICENSE $(FB)/LICENSE ../../../tools/LICENSE $(HOSTLIC) bin/vz/LICENSE
 	@mkdir -p bin/image/dwhdroot
 	sh cmds/mklicense.sh $@ $(HOSTLICS)
-diskimage/md11dwhd.img: build/unified/tree.stamp $(MKDW) $(HOSTROOT) $(HOSTDOS) $(HOSTCMDS) $(HOSTVZ) \
+diskimage/md11_hdd.img: build/unified/tree.stamp $(MKFM) $(HOSTROOT) $(HOSTDOS) $(HOSTCMDS) $(HOSTVZ) \
                         $(foreach d,$(HOSTDOCS),$(word 2,$(subst =, ,$(d))))
 	@mkdir -p diskimage bin/image/dwhddoc
 	@rm -f bin/image/dwhddoc/*.MD
 	@for d in $(HOSTDOCS); do \
 		iconv -f UTF-8 -t CP932 "$${d#*=}" | sed 's/\r*$$/\r/' > "bin/image/dwhddoc/$${d%%=*}.MD"; \
 	done
-	$(MKDW) $@ $(HOSTROOT) --dir DOS $(HOSTDOS) --dir CMDS $(HOSTCMDS) bin/image/dwhddoc/*.MD --dir VZ $(HOSTVZ)
+	rm -rf bin/image/md11_hdd
+	mkdir -p bin/image/md11_hdd/DOS bin/image/md11_hdd/CMDS bin/image/md11_hdd/VZ
+	cp $(addprefix bin/image/md11base/,IO.SYS MSDOS.SYS COMMAND.COM) $(HOSTROOT) bin/image/md11_hdd/
+	cp $(HOSTDOS) bin/image/md11_hdd/DOS/
+	cp $(HOSTCMDS) bin/image/dwhddoc/*.MD bin/image/md11_hdd/CMDS/
+	cp $(HOSTVZ) bin/image/md11_hdd/VZ/
+	$(MKFM) build $@ --hd=M2242B,30 --stage0 $(FB)/bin/unified/fmboothd.bin --msboot $(SRC)/BOOT/MSBOOT.BIN \
+	    --shim $(FB)/bin/unified/fmbios.bin --tree bin/image/md11_hdd
 
 # md10kdic: the full dictionary of kkfep (292KB) on a 2D data disk
 build/image/md10kdic.stamp: $(KKBIN)/KKDIC.DIC $(KKBIN)/KKDIC.TXT
@@ -417,7 +429,7 @@ disks:
 	$(MAKE) u
 	$(if $(XDISKS),$(MAKE) u256)
 	$(if $(XDISKS),$(MAKE) u512)
-	$(MAKE) $(addprefix diskimage/,$(addsuffix .d77,$(MDDISKS))) diskimage/md11dwhd.img
+	$(MAKE) $(addprefix diskimage/,$(addsuffix .d77,$(MDDISKS))) diskimage/md11_hdd.img
 disks2d:
 	$(MAKE) u
 	$(MAKE) $(addprefix diskimage/,$(addsuffix .d77,$(MD2DISKS)))
